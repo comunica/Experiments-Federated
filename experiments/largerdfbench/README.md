@@ -121,7 +121,8 @@ New source types and federation engines are appended, so that the existing combi
 
 ## TODO
 
-* Before running: pin the Comunica image in [`Dockerfile-comunica`](../../input_common/dockerfiles/Dockerfile-comunica) to one that includes the federation improvements of the next release.
+* Before running: pin the Comunica image in [`Dockerfile-comunica`](../../input_common/dockerfiles/Dockerfile-comunica) to the release that includes all federation improvements of `next/minor`.
+  It is now the `next` image of `next/minor` at commit `a974ee02a6`, which does not yet include all of them.
 * Comunica over the HDT files as a second type of sources (`comunica-hdt`), once the HDT optimizations of Comunica are merged, as the performance of federation also depends on the sources.
 * Sources that expose VoID descriptions (such as Comunica with `--emitVoid`), with a combination of Comunica that estimates cardinalities from them.
 
