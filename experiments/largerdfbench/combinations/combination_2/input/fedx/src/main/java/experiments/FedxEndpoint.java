@@ -25,12 +25,15 @@ import org.eclipse.rdf4j.http.client.SharedHttpClientSessionManager;
 import org.eclipse.rdf4j.http.client.spi.HttpRequest;
 import org.eclipse.rdf4j.http.client.spi.HttpResponse;
 import org.eclipse.rdf4j.http.client.spi.RDF4JHttpClient;
+import org.eclipse.rdf4j.http.client.spi.RDF4JHttpClients;
 import org.eclipse.rdf4j.model.BNode;
 import org.eclipse.rdf4j.model.IRI;
 import org.eclipse.rdf4j.model.Literal;
 import org.eclipse.rdf4j.model.Value;
 import org.eclipse.rdf4j.model.vocabulary.XSD;
 import org.eclipse.rdf4j.query.BindingSet;
+import org.eclipse.rdf4j.query.BooleanQuery;
+import org.eclipse.rdf4j.query.Query;
 import org.eclipse.rdf4j.query.TupleQuery;
 import org.eclipse.rdf4j.query.TupleQueryResult;
 import org.eclipse.rdf4j.query.resultio.BooleanQueryResultFormat;
@@ -98,8 +101,10 @@ public final class FedxEndpoint {
 
 		// Count all requests to the endpoints, and request SPARQL JSON results from them.
 		// The repositories shut down their own session manager when it is replaced, so a new one is shared.
+		// The client is not taken from getHttpClient(), as setHttpClient closes the client that the manager created.
 		SharedHttpClientSessionManager sharedSessionManager = new SharedHttpClientSessionManager();
-		sharedSessionManager.setHttpClient(new CountingHttpClient(sharedSessionManager.getHttpClient()));
+		sharedSessionManager.setHttpClient(new CountingHttpClient(
+				RDF4JHttpClients.newDefaultClient(sharedSessionManager.getDefaultHttpClientConfig())));
 		HttpClientSessionManager sessionManager = new JsonSessionManager(sharedSessionManager);
 		for (Endpoint endpoint : repository.getFederationContext().getEndpointManager().getAvailableEndpoints()) {
 			if (endpoint.getRepository() instanceof SPARQLRepository sparqlRepository) {
@@ -185,7 +190,19 @@ public final class FedxEndpoint {
 			long requestsStart = HTTP_REQUESTS.get();
 			long results = 0;
 			try (RepositoryConnection connection = repository.getConnection()) {
-				TupleQuery tupleQuery = connection.prepareTupleQuery(query);
+				Query parsedQuery = connection.prepareQuery(query);
+				// sparql-benchmark-runner checks with ASK queries whether the endpoint is available
+				if (parsedQuery instanceof BooleanQuery booleanQuery) {
+					booleanQuery.setMaxExecutionTime(timeout);
+					byte[] body = ("{\"head\":{},\"boolean\":" + booleanQuery.evaluate() + "}\n").getBytes(UTF_8);
+					exchange.getResponseHeaders().set("Content-Type", "application/sparql-results+json");
+					exchange.sendResponseHeaders(200, body.length);
+					exchange.getResponseBody().write(body);
+					return;
+				}
+				if (!(parsedQuery instanceof TupleQuery tupleQuery)) {
+					throw new IllegalArgumentException("Only SELECT and ASK queries are supported");
+				}
 				tupleQuery.setMaxExecutionTime(timeout);
 				// Evaluating before writing lets planning errors produce an error response.
 				try (TupleQueryResult result = tupleQuery.evaluate()) {
