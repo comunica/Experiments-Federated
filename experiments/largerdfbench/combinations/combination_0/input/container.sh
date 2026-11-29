@@ -14,8 +14,12 @@ FEDX_IMAGE=${FEDX_IMAGE:-experiments-federated/fedx}
 CPUS=${CPUS:-1}
 # Memory of the federation engines
 FEDERATOR_MEMORY_MB=${FEDERATOR_MEMORY_MB:-16384}
-# Query timeout of the federation engines and the sources, in seconds
+# Query timeout of the federation engines, in seconds
 QUERY_TIMEOUT=${QUERY_TIMEOUT:-300}
+# Query timeout of the sources, in seconds, or empty for none.
+# None by default, as Oxigraph keeps a thread for each query until its timeout, also after the query ended,
+# so that the many queries of a federation engine can exhaust the threads of the machine.
+SOURCE_QUERY_TIMEOUT=${SOURCE_QUERY_TIMEOUT:-}
 
 # Record the CPU and memory usage of a container every 5 seconds.
 # Usage: record_stats <container name> <CSV file>

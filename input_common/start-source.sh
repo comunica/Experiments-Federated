@@ -15,7 +15,8 @@ case "$type" in
   oxigraph)
     # Read-only, as the queries do not change the data
     run_container "source-$dataset" "$output" --user "$(id -u):$(id -g)" -v "$PWD/generated/oxigraph/$dataset:/data" \
-      "$OXIGRAPH_IMAGE" serve-read-only --location /data --bind "127.0.0.1:$port" --timeout-s "$QUERY_TIMEOUT"
+      "$OXIGRAPH_IMAGE" serve-read-only --location /data --bind "127.0.0.1:$port" \
+      ${SOURCE_QUERY_TIMEOUT:+--timeout-s "$SOURCE_QUERY_TIMEOUT"}
     ;;
   # TODO: Comunica over HDT files ('comunica-hdt'), once the HDT optimizations of Comunica are merged,
   # with the HDT actor as in the comunica-hdt engine of https://github.com/comunica/experiments-centralized.

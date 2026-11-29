@@ -24,7 +24,10 @@ The combinations are generated from [`combinations.js`](combinations.js), as a c
 * Each source and the federation engine run in their own Docker container, limited to one CPU core, with the network of the host.
 * Each query is evaluated without the caches of earlier queries, so that it includes its source selection:
   Comunica runs with `--invalidateCache`, and the source selection cache of FedX is cleared before each query.
-* Queries time out after 300 seconds, both in the federation engines and in the sources.
+* Queries time out after 300 seconds in the federation engines.
+  The sources have no timeout by default (`SOURCE_QUERY_TIMEOUT`), as Oxigraph keeps a thread for each query until its timeout, also after the query ended.
+  With the thousands of queries that a federation engine sends to a source, these threads exhaust the threads of the machine, after which the sources fail.
+  Without a timeout, a source keeps evaluating a query until it ends or its client disconnects, also when the federation engine timed out.
 * Each query runs in 1 warmup round and 3 measured rounds.
 * The federation engines can use up to 16 GB of memory.
 
