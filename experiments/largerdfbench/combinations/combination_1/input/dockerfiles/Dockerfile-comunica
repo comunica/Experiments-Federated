@@ -1,0 +1,10 @@
+# The development image of Comunica.
+# When bumping, check that config/config-ask.json still matches config/config-default.json in this image.
+FROM comunica/query-sparql:dev@sha256:e0e7095fb49cbe8995e61608f10c205e67f793ac2d8e15d3d9ee4fcd7a97b7a5
+
+COPY comunica/config-ask.json config/config-ask.json
+
+ENV NODE_ENV=production
+
+ENTRYPOINT ["node", "./bin/http.js"]
+CMD ["--help"]

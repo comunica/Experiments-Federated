@@ -1,0 +1,24 @@
+{
+  "private": true,
+  "name": "largerdfbench",
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@jbr-experiment/largerdfbench": "^6.7.1",
+    "@jbr-hook/cli": "^6.7.0",
+    "@rubensworks/process-sparql-benchmark-results": "^1.4.2",
+    "cross-env": "^7.0.3",
+    "jbr": "^6.6.0"
+  },
+  "scripts": {
+    "jbr": "cross-env NODE_OPTIONS=--max-old-space-size=8192 jbr",
+    "validate": "jbr validate",
+    "generate-combinations": "node combinations.js && jbr generate-combinations",
+    "build-images": "bash input/build-images.sh",
+    "prepare-sources": "bash input/prepare-sources.sh oxigraph",
+    "plot": "npm run plot-time && npm run plot-requests",
+    "plot-time": "psbr tex query combinations/combination_*/output -n plot_time --svg --logY -c Paired --overrideCombinationLabels Comunica,Comunica-ASK,FedX",
+    "plot-requests": "psbr tex query combinations/combination_*/output -n plot_requests --metric httpRequests --svg --logY -c Paired --overrideCombinationLabels Comunica,Comunica-ASK,FedX"
+  }
+}
