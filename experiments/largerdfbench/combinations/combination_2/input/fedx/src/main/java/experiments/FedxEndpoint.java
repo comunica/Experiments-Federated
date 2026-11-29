@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 import org.eclipse.rdf4j.federated.FedXConfig;
 import org.eclipse.rdf4j.federated.FedXFactory;
 import org.eclipse.rdf4j.federated.endpoint.Endpoint;
@@ -71,6 +72,9 @@ public final class FedxEndpoint {
 			BooleanQueryResultFormat.JSON.getStandardURI());
 
 	private static final AtomicLong HTTP_REQUESTS = new AtomicLong();
+
+	// Queries share the federation, which is reset after a failed query.
+	private static final ReentrantReadWriteLock LOCK = new ReentrantReadWriteLock();
 
 	private FedxEndpoint() {
 	}
@@ -167,48 +171,80 @@ public final class FedxEndpoint {
 
 	private static void handle(HttpExchange exchange, FedXRepository repository, int timeout, boolean clearCache)
 			throws IOException {
+		boolean failed = false;
+		LOCK.readLock().lock();
 		try {
-			String query;
-			if ("GET".equals(exchange.getRequestMethod())) {
-				query = param(exchange.getRequestURI().getRawQuery(), "query");
-			} else {
-				String body = new String(exchange.getRequestBody().readAllBytes(), UTF_8);
-				String contentType = exchange.getRequestHeaders().getFirst("Content-Type");
-				query = contentType != null && contentType.startsWith("application/sparql-query") ? body
-						: param(body, "query");
+			evaluate(exchange, repository, timeout, clearCache);
+		} catch (Exception e) {
+			failed = true;
+			System.err.println("Query failed: " + e);
+			try {
+				byte[] body = e.toString().getBytes(UTF_8);
+				exchange.sendResponseHeaders(500, body.length);
+				exchange.getResponseBody().write(body);
+			} catch (Exception ignored) {
+				// The response was already started
 			}
-			if (query == null) {
-				byte[] body = "FedX endpoint\n".getBytes(UTF_8);
+		} finally {
+			LOCK.readLock().unlock();
+			exchange.close();
+		}
+		if (failed) {
+			// The tasks of a failed query, such as one that timed out, would otherwise keep running and slow down
+			// the next queries, which wait until they are aborted.
+			LOCK.writeLock().lock();
+			try {
+				repository.getFederationContext().getManager().reset();
+			} finally {
+				LOCK.writeLock().unlock();
+			}
+		}
+	}
+
+	private static void evaluate(HttpExchange exchange, FedXRepository repository, int timeout, boolean clearCache)
+			throws IOException {
+		String query;
+		if ("GET".equals(exchange.getRequestMethod())) {
+			query = param(exchange.getRequestURI().getRawQuery(), "query");
+		} else {
+			String body = new String(exchange.getRequestBody().readAllBytes(), UTF_8);
+			String contentType = exchange.getRequestHeaders().getFirst("Content-Type");
+			query = contentType != null && contentType.startsWith("application/sparql-query") ? body
+					: param(body, "query");
+		}
+		if (query == null) {
+			byte[] body = "FedX endpoint\n".getBytes(UTF_8);
+			exchange.sendResponseHeaders(200, body.length);
+			exchange.getResponseBody().write(body);
+			return;
+		}
+		if (clearCache) {
+			repository.getFederationContext().getSourceSelectionCache().invalidate();
+		}
+		long start = System.nanoTime();
+		long requestsStart = HTTP_REQUESTS.get();
+		long results = 0;
+		try (RepositoryConnection connection = repository.getConnection()) {
+			Query parsedQuery = connection.prepareQuery(query);
+			// sparql-benchmark-runner checks with ASK queries whether the endpoint is available
+			if (parsedQuery instanceof BooleanQuery booleanQuery) {
+				booleanQuery.setMaxExecutionTime(timeout);
+				byte[] body = ("{\"head\":{},\"boolean\":" + booleanQuery.evaluate() + "}\n").getBytes(UTF_8);
+				exchange.getResponseHeaders().set("Content-Type", "application/sparql-results+json");
 				exchange.sendResponseHeaders(200, body.length);
 				exchange.getResponseBody().write(body);
 				return;
 			}
-			if (clearCache) {
-				repository.getFederationContext().getSourceSelectionCache().invalidate();
+			if (!(parsedQuery instanceof TupleQuery tupleQuery)) {
+				throw new IllegalArgumentException("Only SELECT and ASK queries are supported");
 			}
-			long start = System.nanoTime();
-			long requestsStart = HTTP_REQUESTS.get();
-			long results = 0;
-			try (RepositoryConnection connection = repository.getConnection()) {
-				Query parsedQuery = connection.prepareQuery(query);
-				// sparql-benchmark-runner checks with ASK queries whether the endpoint is available
-				if (parsedQuery instanceof BooleanQuery booleanQuery) {
-					booleanQuery.setMaxExecutionTime(timeout);
-					byte[] body = ("{\"head\":{},\"boolean\":" + booleanQuery.evaluate() + "}\n").getBytes(UTF_8);
-					exchange.getResponseHeaders().set("Content-Type", "application/sparql-results+json");
-					exchange.sendResponseHeaders(200, body.length);
-					exchange.getResponseBody().write(body);
-					return;
-				}
-				if (!(parsedQuery instanceof TupleQuery tupleQuery)) {
-					throw new IllegalArgumentException("Only SELECT and ASK queries are supported");
-				}
-				tupleQuery.setMaxExecutionTime(timeout);
-				// Evaluating before writing lets planning errors produce an error response.
-				try (TupleQueryResult result = tupleQuery.evaluate()) {
-					exchange.getResponseHeaders().set("Content-Type", "application/sparql-results+json");
-					exchange.sendResponseHeaders(200, 0);
-					try (Writer out = new BufferedWriter(new OutputStreamWriter(exchange.getResponseBody(), UTF_8))) {
+			tupleQuery.setMaxExecutionTime(timeout);
+			// Evaluating before writing lets planning errors produce an error response.
+			try (TupleQueryResult result = tupleQuery.evaluate()) {
+				exchange.getResponseHeaders().set("Content-Type", "application/sparql-results+json");
+				exchange.sendResponseHeaders(200, 0);
+				try (Writer out = new BufferedWriter(new OutputStreamWriter(exchange.getResponseBody(), UTF_8))) {
+					try {
 						List<String> variables = result.getBindingNames();
 						out.write("{\"head\":{\"vars\":[");
 						for (int i = 0; i < variables.size(); i++) {
@@ -228,25 +264,19 @@ public final class FedxEndpoint {
 							}
 							out.write("}");
 						}
-						out.write("\n]},\n\"metadata\":{\"httpRequests\":" + (HTTP_REQUESTS.get() - requestsStart)
-								+ "}}\n");
+					} catch (RuntimeException e) {
+						// The status was already sent, so the JSON is made invalid, as Comunica does,
+						// so that clients do not take the results so far as complete.
+						out.write("\n!" + e);
+						throw e;
 					}
+					out.write("\n]},\n\"metadata\":{\"httpRequests\":" + (HTTP_REQUESTS.get() - requestsStart)
+							+ "}}\n");
 				}
 			}
-			System.err.println("Query done in " + (System.nanoTime() - start) / 1_000_000 + " ms with " + results
-					+ " results and " + (HTTP_REQUESTS.get() - requestsStart) + " HTTP requests");
-		} catch (Exception e) {
-			System.err.println("Query failed: " + e);
-			try {
-				byte[] body = e.toString().getBytes(UTF_8);
-				exchange.sendResponseHeaders(500, body.length);
-				exchange.getResponseBody().write(body);
-			} catch (Exception ignored) {
-				// The response was already started
-			}
-		} finally {
-			exchange.close();
 		}
+		System.err.println("Query done in " + (System.nanoTime() - start) / 1_000_000 + " ms with " + results
+				+ " results and " + (HTTP_REQUESTS.get() - requestsStart) + " HTTP requests");
 	}
 
 	private static String json(Value value) {

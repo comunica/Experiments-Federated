@@ -28,6 +28,8 @@ The combinations are generated from [`combinations.js`](combinations.js), as a c
   The sources have no timeout by default (`SOURCE_QUERY_TIMEOUT`), as Oxigraph keeps a thread for each query until its timeout, also after the query ended.
   With the thousands of queries that a federation engine sends to a source, these threads exhaust the threads of the machine, after which the sources fail.
   Without a timeout, a source keeps evaluating a query until it ends or its client disconnects, also when the federation engine timed out.
+* After a query failed or timed out, the FedX endpoint aborts the remaining tasks of FedX by resetting its schedulers, as Comunica does by stopping its worker, so that they do not slow down the next queries.
+  The error is reported as invalid SPARQL JSON results, as the status code was already sent, so that sparql-benchmark-runner records it as an error.
 * Each query runs in 1 warmup round and 3 measured rounds.
 * The federation engines can use up to 16 GB of memory.
 
