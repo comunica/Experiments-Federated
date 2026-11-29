@@ -37,7 +37,9 @@ The images, CPU cores, memory and timeout are set in [`input_common/container.sh
 
 * Linux, as the containers use the network of the host
 * [Docker](https://www.docker.com/)
-* [Node.js](https://nodejs.org/en/) _(24 or higher)_: on Node.js 22, jbr loads `@comunica/actor-http-fetch` (through Components.js), which replaces the dispatcher of the global `fetch` with one of `undici` 8, after which the queries of sparql-benchmark-runner fail with `invalid content-length header`
+* [Node.js](https://nodejs.org/en/) _(24 or higher)_: on Node.js 22, the queries of sparql-benchmark-runner fail with `invalid content-length header`.
+  Its version of fetch-sparql-endpoint sets the `Content-Length` header itself, which the `fetch` of Node.js 22 then sends twice (`7, 7`).
+  `undici` 8, which jbr loads through `@comunica/actor-http-fetch`, replaces the dispatcher of the global `fetch` as soon as it is loaded, and rejects this header.
 * About 35 GB of disk space: 2.6 GB for the HDT files, and about 30 GB for the Oxigraph stores, as extrapolated from the size of the stores of the CI sample
 
 ## Usage
