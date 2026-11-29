@@ -9,7 +9,7 @@ which downloads the datasets (as HDT files), queries and expected results from t
 
 | Combination | Name | Federation engine | Sources |
 |---|---|---|---|
-| `combination_0` | `comunica-oxigraph` | Comunica with its default configuration: cardinalities from COUNT queries, which fall back to ASK queries for sources that do not answer them in time | Oxigraph |
+| `combination_0` | `comunica-oxigraph` | Comunica with its default configuration: cardinalities from COUNT queries, which fall back to ASK queries for sources that do not answer them in time (from [comunica/comunica#2012](https://github.com/comunica/comunica/pull/2012) on) | Oxigraph |
 | `combination_1` | `comunica-ask-oxigraph` | Comunica without COUNT queries, which prunes sources with ASK queries ([`config-ask.json`](../../input_common/comunica/config-ask.json)) | Oxigraph |
 | `combination_2` | `fedx-oxigraph` | [FedX](https://rdf4j.org/documentation/programming/federation/) of RDF4J 6.1.0 with its default configuration, behind [a minimal SPARQL endpoint](../../input_common/fedx/src/main/java/experiments/FedxEndpoint.java) | Oxigraph |
 
