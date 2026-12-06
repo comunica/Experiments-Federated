@@ -101,6 +101,11 @@ Each combination writes to `combinations/combination_<index>/output/`, which is 
 
 The time and store size of loading each source are in `generated/oxigraph/load-times.csv`.
 
+In its default configuration, Comunica stops sending COUNT queries to a source for an hour once one of them failed or took longer than 3 seconds, and prunes that source with ASK queries instead (`countTimeout` and `countAvoidDuration` of the SPARQL source actor).
+`combination_0` then measures a mix of both modes.
+Comunica logs this in `logs/cli-federator-stderr.txt` as `Not sending COUNT queries over patterns to <source>`.
+This happened once for all sources during the warmup round over the CI sample, on a machine with 4 cores, so check that log before comparing the results of `combination_0`.
+
 `npm run plot` writes `plot_time` and `plot_requests` (CSV, TeX and SVG) with the mean execution time and number of HTTP requests of each query per combination, on a logarithmic axis.
 
 ## HTTP requests
