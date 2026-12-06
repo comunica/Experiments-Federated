@@ -9,7 +9,7 @@ which downloads the datasets (as HDT files), queries and expected results from t
 
 | Combination | Name | Federation engine | Sources |
 |---|---|---|---|
-| `combination_0` | `comunica-oxigraph` | Comunica with its default configuration: cardinalities from COUNT queries, which fall back to ASK queries for sources that do not answer them in time (from [comunica/comunica#2012](https://github.com/comunica/comunica/pull/2012) on) | Oxigraph |
+| `combination_0` | `comunica-oxigraph` | Comunica with its default configuration: cardinalities from COUNT queries, which fall back to ASK queries for sources that do not answer them in time | Oxigraph |
 | `combination_1` | `comunica-ask-oxigraph` | Comunica without COUNT queries, which prunes sources with ASK queries ([`config-ask.json`](../../input_common/comunica/config-ask.json)) | Oxigraph |
 | `combination_2` | `fedx-oxigraph` | [FedX](https://rdf4j.org/documentation/programming/federation/) of RDF4J 6.1.0 with its default configuration, behind [a minimal SPARQL endpoint](../../input_common/fedx/src/main/java/experiments/FedxEndpoint.java) | Oxigraph |
 
@@ -123,8 +123,8 @@ New source types and federation engines are appended, so that the existing combi
 
 ## TODO
 
-* Before running: pin the Comunica image in [`Dockerfile-comunica`](../../input_common/dockerfiles/Dockerfile-comunica) to the release that includes all federation improvements of `next/minor`.
-  It is now the `next` image of `next/minor` at commit `a974ee02a6`, which does not yet include all of them.
+* Pin the Comunica image in [`Dockerfile-comunica`](../../input_common/dockerfiles/Dockerfile-comunica) to the release that includes the federation improvements of `next/minor`.
+  It is now the `next` image of `next/minor` at commit `2daef6739e`, which includes them, but is not a release.
 * Comunica over the HDT files as a second type of sources (`comunica-hdt`), once the HDT optimizations of Comunica are merged, as the performance of federation also depends on the sources.
 * Sources that expose VoID descriptions (such as Comunica with `--emitVoid`), with a combination of Comunica that estimates cardinalities from them.
 
