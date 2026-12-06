@@ -3,7 +3,9 @@
 
 # Images of the sources
 OXIGRAPH_IMAGE=${OXIGRAPH_IMAGE:-ghcr.io/oxigraph/oxigraph:0.5.13}
-# hdt2rdf, to load the HDT datasets into Oxigraph
+# QLever, built by build-images.sh
+QLEVER_IMAGE=${QLEVER_IMAGE:-experiments-federated/qlever}
+# hdt2rdf, to load the HDT datasets into the sources
 HDT_IMAGE=${HDT_IMAGE:-rfdhdt/hdt-cpp:latest}
 
 # Images of the federation engines, built by build-images.sh
@@ -19,6 +21,7 @@ QUERY_TIMEOUT=${QUERY_TIMEOUT:-300}
 # Query timeout of the sources, in seconds, or empty for none.
 # None by default, as Oxigraph keeps a thread for each query until its timeout, also after the query ended,
 # so that the many queries of a federation engine can exhaust the threads of the machine.
+# QLever always has a timeout, which is QUERY_TIMEOUT if this is empty.
 SOURCE_QUERY_TIMEOUT=${SOURCE_QUERY_TIMEOUT:-}
 
 # Record the CPU and memory usage of a container every 5 seconds.

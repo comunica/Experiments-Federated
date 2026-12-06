@@ -16,9 +16,9 @@
     "validate": "jbr validate",
     "generate-combinations": "node combinations.js && jbr generate-combinations",
     "build-images": "bash input/build-images.sh",
-    "prepare-sources": "bash input/prepare-sources.sh oxigraph",
+    "prepare-sources": "bash input/prepare-sources.sh oxigraph qlever",
     "plot": "npm run plot-time && npm run plot-requests",
-    "plot-time": "psbr tex query combinations/combination_*/output -n plot_time --svg --logY -c Paired --overrideCombinationLabels Comunica,Comunica-ASK,FedX",
-    "plot-requests": "psbr tex query combinations/combination_*/output -n plot_requests --metric httpRequests --svg --logY -c Paired --overrideCombinationLabels Comunica,Comunica-ASK,FedX"
+    "plot-time": "psbr tex query combinations/combination_*/output -n plot_time --svg --logY -c Paired --overrideCombinationLabels Comunica,Comunica-ASK,FedX,Comunica-QLever,Comunica-ASK-QLever,FedX-QLever",
+    "plot-requests": "psbr tex query combinations/combination_*/output -n plot_requests --metric httpRequests --svg --logY -c Paired --overrideCombinationLabels Comunica,Comunica-ASK,FedX,Comunica-QLever,Comunica-ASK-QLever,FedX-QLever"
   }
 }

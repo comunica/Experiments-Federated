@@ -5,7 +5,7 @@
 set -euo pipefail
 
 types=("$@")
-[ ${#types[@]} -gt 0 ] || types=(oxigraph)
+[ ${#types[@]} -gt 0 ] || types=(oxigraph qlever)
 for type in "${types[@]}"; do
   for file in generated/datasets/*.hdt generated/datasets/*.nt; do
     [ -f "$file" ] || continue

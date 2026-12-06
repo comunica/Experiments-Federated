@@ -18,6 +18,13 @@ case "$type" in
       "$OXIGRAPH_IMAGE" serve-read-only --location /data --bind "127.0.0.1:$port" \
       ${SOURCE_QUERY_TIMEOUT:+--timeout-s "$SOURCE_QUERY_TIMEOUT"}
     ;;
+  qlever)
+    # Without the result cache, which would answer the repeated requests of the measured rounds,
+    # with up to 8 queries at the same time instead of 1, and with the memory for queries of experiments-centralized
+    run_container "source-$dataset" "$output" --user "$(id -u):$(id -g)" -v "$PWD/generated/qlever/$dataset:/index" -w /index \
+      "$QLEVER_IMAGE" qlever-server -i index -p "$port" -j 8 -m 5G -s "${SOURCE_QUERY_TIMEOUT:-$QUERY_TIMEOUT}s" \
+      --set-runtime-parameter disable-caching=true
+    ;;
   # TODO: Comunica over HDT files ('comunica-hdt'), once the HDT optimizations of Comunica are merged,
   # with the HDT actor as in the comunica-hdt engine of https://github.com/comunica/experiments-centralized.
   # TODO: let the sources expose VoID descriptions (with --emitVoid for Comunica), for the federation engines that use them.

@@ -13,6 +13,10 @@ const sourceTypes = {
     // Only answers once the store is open
     endpointExternal: port => `http://localhost:${port}/query?query=ASK%7B%7D`,
   },
+  qlever: {
+    endpoint: port => `http://localhost:${port}/`,
+    endpointExternal: port => `http://localhost:${port}/?query=ASK%7B%7D`,
+  },
   // TODO: 'comunica-hdt', Comunica over the HDT files, once the HDT optimizations of Comunica are merged.
 };
 
