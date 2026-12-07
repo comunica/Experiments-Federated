@@ -61,6 +61,7 @@
   "queryRunnerRequestDelay": 0,
   "queryRunnerEndpointAvailabilityCheckTimeout": 1000,
   "queryRunnerUrlParams": {},
+  "queryRunnerCountersUrl": %FACTOR-queryRunnerCountersUrl%,
   "queryTimeoutFallback": 330000,
   "hookSparqlEndpoint": %FACTOR-hookSparqlEndpoint%,
   "hookSparqlEndpointSources": %FACTOR-hookSparqlEndpointSources%

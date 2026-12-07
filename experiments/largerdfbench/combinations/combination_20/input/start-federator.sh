@@ -2,7 +2,7 @@
 # Start a federation engine on localhost, over the given SPARQL endpoints.
 # Usage: start-federator.sh <federation engine> <port> <output directory> <VoID base URL> <SPARQL endpoint...>
 # The VoID base URL is where the engines over VoID descriptions read these, which the container of Comunica serves on
-# port 4500: http://localhost:4500/, or a proxy of start-delay.sh in front of it.
+# port 4500: http://localhost:4500/, or the proxies of start-count.sh and start-delay.sh in front of it.
 # Each query is evaluated without the caches of earlier queries, so that every query includes its source selection.
 set -euo pipefail
 source "$(dirname "$0")/container.sh"

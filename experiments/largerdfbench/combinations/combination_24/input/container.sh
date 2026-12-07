@@ -9,6 +9,8 @@ QLEVER_IMAGE=${QLEVER_IMAGE:-experiments-federated/qlever}
 HDT_IMAGE=${HDT_IMAGE:-rfdhdt/hdt-cpp:latest}
 # Toxiproxy, to delay the traffic to the sources (start-delay.sh)
 TOXIPROXY_IMAGE=${TOXIPROXY_IMAGE:-ghcr.io/shopify/toxiproxy:2.12.0}
+# Node.js, to count the bytes to the sources (start-count.sh)
+NODE_IMAGE=${NODE_IMAGE:-node:24.11.1-alpine}
 
 # Images of the federation engines, built by build-images.sh
 COMUNICA_IMAGE=${COMUNICA_IMAGE:-experiments-federated/comunica}

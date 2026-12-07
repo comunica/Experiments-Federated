@@ -10,7 +10,7 @@ The files that the experiments share, such as the scripts that start the sources
 
 ## Measurements
 
-The experiments measure the execution time of each query, and the number of HTTP requests that the federation engine sends to the sources for it.
+The experiments measure the execution time of each query, the number of HTTP requests that the federation engine sends to the sources for it and, with a network delay, the data it sends and receives.
 Each source and the federation engine run in their own Docker container, limited to one CPU core.
 Each query is evaluated without the caches of earlier queries, so that every query includes its source selection.
 See the README of each experiment for its details.

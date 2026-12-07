@@ -48,7 +48,7 @@ The combinations are generated from [`combinations.js`](combinations.js): one fo
     See [QLever sources](#qlever-sources) for how it is configured.
 
   All combinations with the same type of sources use the same stores.
-* The federation engine is a SPARQL endpoint on port 3001 over the 9 endpoints, or over their [delay proxies](#network-delay) on ports 4201 to 4209.
+* The federation engine is a SPARQL endpoint on port 3001 over the 9 endpoints, or, with a delay, over [proxies that count the bytes](#data-transferred) on ports 4201 to 4209, in front of their [delay proxies](#network-delay).
 * Each source and the federation engine run in their own Docker container, limited to one CPU core, with the network of the host.
 * Each query is evaluated without the caches of earlier queries, so that it includes its source selection:
   Comunica runs with `--invalidateCache`, and the source selection cache of FedX is cleared before each query.
@@ -73,7 +73,7 @@ They contain the same statistics as the descriptions of Comunica's own SPARQL en
 * Each description is generated when the federation engine first starts, and kept in `generated/void/` until a source is loaded again.
   Over the full data, this takes a while for the largest sources.
 * The descriptions are served from the container of Comunica on port 4500, as Comunica reads its sources over HTTP.
-  With a network delay, Comunica reads them through a delay proxy on port 4600, as if they were served by the sources.
+  With a network delay, Comunica reads them through a proxy that counts the bytes on port 4600, and a delay proxy on port 4700, as if they were served by the sources.
   Each refers to the SPARQL endpoint of its source with `sd:endpoint`, which Comunica then queries.
 * Comunica reads them at each query, as it runs with `--invalidateCache`, so that their transfer and parsing is part of the execution time.
 
@@ -89,12 +89,13 @@ about 20 ms between machines in the same region, 50 ms within a continent, and 1
 This favors engines that need fewer sequential requests over engines that need less CPU per request.
 
 The combinations with a delay put [Toxiproxy](https://github.com/Shopify/toxiproxy) 2.12.0 between the federation engine and the sources ([`start-delay.sh`](../../input_common/start-delay.sh)),
-with a proxy on localhost for each source on ports 4201 to 4209, and one for the VoID descriptions on port 4600.
+with a proxy on localhost for each source on ports 4301 to 4309, and one for the VoID descriptions on port 4700.
 
 * Each direction is delayed by half of the round-trip delay, plus or minus a uniform jitter of about 10% of that: 1, 2 and 5 ms for the round-trip delays of 20, 50 and 100 ms.
   The jitter has a fixed seed, but the order of the requests still varies between runs.
 * Toxiproxy runs in its own container (`delay`), limited to one CPU core like the others.
 * The proxies only accept connections once their delay is set, after which the federation engine starts.
+* The federation engine reaches them through proxies that count the [data transferred](#data-transferred).
 * Only Oxigraph is used as sources with a delay, to keep the number of combinations down.
 
 The delay is a simplification of a real network:
@@ -195,6 +196,7 @@ The sources then load its N-Triples files instead of the HDT files.
 Each combination writes to `combinations/combination_<index>/output/`, which is linked from `output/combination_<index>`:
 
 * `query-times.csv`: the aggregated results per query of [sparql-benchmark-runner](https://github.com/comunica/sparql-benchmark-runner.js), with the execution time in milliseconds (`time`), the number of results, errors, the number of HTTP requests that the federation engine sent to the sources (`httpRequests`), and the time at which each result arrived (`timestamps`), of which the first is the time to the first result.
+  With a delay, it also has the [data transferred](#data-transferred): the bytes that the federation engine sent and received (`bytesSent` and `bytesReceived`), of which those of the VoID descriptions (`voidBytesSent` and `voidBytesReceived`), as means, minimums, maximums and standard deviations over the measured rounds.
 * `query-results-raw.json`: the results of each execution of each query.
 * `stats-<container>.csv`: the CPU and memory usage of each container, every 5 seconds.
 * `logs/`: the output of each container, and the time to start the sources and the federation engine (`load-time.csv`).
@@ -215,7 +217,7 @@ The FedX endpoint sends its first result as soon as FedX produced it, as Comunic
 
 `npm run report` ([`report.js`](report.js)) writes the results of all combinations that were run to one JSON file, which the federated performance section of https://comunica.dev/performance/ shows:
 
-* A run per type of sources and delay (`runs`), each with the federation engines that ran over it, and the results per query: the median time, time to the first result, and number of results of the measured rounds, the mean number of HTTP requests, and the expected number of results from the LargeRDFBench results.
+* A run per type of sources and delay (`runs`), each with the federation engines that ran over it, and the results per query: the median time, time to the first result, and number of results of the measured rounds, the mean number of HTTP requests and, with a delay, the mean bytes sent and received, and the expected number of results from the LargeRDFBench results.
 * Results with the expected number of results, but with other values than most combinations, such as other datatypes of literals over QLever, are marked with `valuesDiffer`.
   This is not checked for the queries with a LIMIT, as these can return other correct results in each execution.
 * The size of the data (the sample or the full data, from `generated/manifest.json`), and the images and settings of the experiment.
@@ -231,6 +233,23 @@ Comunica reports this number at the end of its SPARQL JSON results, as `"metadat
 which sparql-benchmark-runner averages over the measured rounds.
 The FedX endpoint counts the requests of its HTTP client, and reports them in the same way.
 The queries are sent one by one, so the requests of a query are those between its start and end.
+
+## Data transferred
+
+With a delay, the data transferred of a query is the number of bytes that the federation engine sends to and receives from the sources while it is evaluated,
+including HTTP headers, source selection and the VoID descriptions.
+
+* A proxy on localhost for each source on ports 4201 to 4209, and one for the VoID descriptions on port 4600, counts these bytes in front of the delay proxies
+  ([`count-bytes.js`](../../input_common/count-bytes.js), started by [`start-count.sh`](../../input_common/start-count.sh)).
+  It runs in its own container (`count`) of Node.js, limited to one CPU core like the others.
+* It serves the counts as JSON on port 8475, which sparql-benchmark-runner reads before and after each measured execution (`queryRunnerCountersUrl`),
+  once they have not changed for a second, so that requests that outlive a query count for it.
+* Toxiproxy cannot count them itself, as it only adds the bytes of a connection to its metrics once the connection closes, while the federation engines keep their connections open.
+* The extra proxy adds about 0.2 ms to each request, which is 1% of a round trip of 20 ms:
+  in a local measurement, a small query to an Oxigraph source over a kept-alive connection took 0.40 instead of 0.18 ms (median of 1,900 requests).
+  It does not limit the throughput: a response of 80 MB took 1.96 instead of 1.94 seconds.
+* Without a delay, the federation engine connects to the sources directly, so its data transferred is not measured.
+  It depends little on the delay: in a local run over the CI sample, the total of each engine differed by at most 6% between no delay and a delay of 100 ms, mostly on C1 and C4, which a LIMIT stops at another point.
 
 ## Adding source types or federation engines
 

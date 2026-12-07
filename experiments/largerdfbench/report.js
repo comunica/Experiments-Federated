@@ -82,6 +82,8 @@ function toTemplate(row) {
   const times = row.times.split(' ').filter(Boolean).map(Number);
   const succeeded = times.filter(Number.isFinite);
   const firsts = JSON.parse(row.timestampsAll || '[]').filter(stamps => stamps.length > 0).map(stamps => stamps[0]);
+  // Means over the executions, of the bytes only measured with a delay (input/count-bytes.js)
+  const mean = key => row[key] === undefined || row[key] === '' ? null : Math.round(Number(row[key]));
   const template = {
     time: round(median(succeeded)),
     min: succeeded.length > 0 ? Math.min(...succeeded) : null,
@@ -90,9 +92,15 @@ function toTemplate(row) {
     failed: times.length - succeeded.length,
     first: round(median(firsts)),
     requests: row.httpRequests === undefined || row.httpRequests === '' ? null : round(Number(row.httpRequests)),
+    bytesSent: mean('bytesSent'),
+    bytesReceived: mean('bytesReceived'),
     results: succeeded.length > 0 ? Number(row.resultsMin) : null,
     expected: expected[row.name] ?? null,
   };
+  const voidBytes = (mean('voidBytesSent') ?? 0) + (mean('voidBytesReceived') ?? 0);
+  if (voidBytes > 0) {
+    template.voidBytes = voidBytes;
+  }
   if (succeeded.length > 0 && row.resultsMin !== row.resultsMax) {
     template.resultsVary = true;
   }
@@ -178,6 +186,11 @@ const results = {
     replication: experiment.queryRunnerReplication,
     warmupRounds: experiment.queryRunnerWarmupRounds,
     aggregate: 'median',
+    // Appended to the description of a metric on the website
+    metricNotes: {
+      requests: 'The numbers of HTTP requests are means.',
+      bytes: 'The data transferred is a mean, and is only measured with a delay.',
+    },
   },
   runs: [ ...runs.values() ].sort((a, b) =>
     (sourceOrder.indexOf(a.sources) - sourceOrder.indexOf(b.sources)) || a.delay - b.delay),

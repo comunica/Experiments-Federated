@@ -28,9 +28,13 @@ const federators = [ 'comunica', 'comunica-ask', 'comunica-void', 'comunica-ask-
 const delays = [ 20, 50, 100 ];
 const delaySourceType = 'oxigraph';
 // The delay proxies of the sources, and of the VoID descriptions that the container of Comunica serves on port 4500
-const delayPort = index => 4201 + index;
+const delayPort = index => 4301 + index;
 const voidPort = 4500;
-const voidDelayPort = 4600;
+const voidDelayPort = 4700;
+// The proxies in front of the delay proxies that count the bytes (input/start-count.sh), and the port of their counts
+const countPort = index => 4201 + index;
+const voidCountPort = 4600;
+const countersPort = 8475;
 
 const combinations = [];
 function addCombination(name, federator, sourceType, delay) {
@@ -46,6 +50,7 @@ function addCombination(name, federator, sourceType, delay) {
   const sourceUrlsExternal = datasets.map((_, index) => endpointExternal(datasetPort(index)));
   let federatorEndpoints = datasets.map((_, index) => endpoint(datasetPort(index)));
   let voidBase = `http://localhost:${voidPort}/`;
+  let countersUrl = null;
   if (delay) {
     sources.push({
       '@id': `${id}:hookSparqlEndpointSources_delay`,
@@ -63,8 +68,23 @@ function addCombination(name, federator, sourceType, delay) {
     });
     // Available once the delay of the proxies is set
     sourceUrlsExternal.push(endpointExternal(delayPort(0)));
-    federatorEndpoints = datasets.map((_, index) => endpoint(delayPort(index)));
-    voidBase = `http://localhost:${voidDelayPort}/`;
+    sources.push({
+      '@id': `${id}:hookSparqlEndpointSources_count`,
+      '@type': 'HookCli',
+      entrypoint: [
+        'bash',
+        'input/start-count.sh',
+        String(countersPort),
+        output,
+        ...datasets.map((_, index) => `${countPort(index)}:${delayPort(index)}`),
+        `${voidCountPort}:${voidDelayPort}:void`,
+      ],
+      logName: 'count',
+    });
+    countersUrl = `http://localhost:${countersPort}/`;
+    sourceUrlsExternal.push(countersUrl);
+    federatorEndpoints = datasets.map((_, index) => endpoint(countPort(index)));
+    voidBase = `http://localhost:${voidCountPort}/`;
   }
   const federation = {
     '@id': `${id}:hookSparqlEndpoint`,
@@ -77,6 +97,7 @@ function addCombination(name, federator, sourceType, delay) {
     hookSparqlEndpoint: JSON.stringify(federation),
     hookSparqlEndpointSources: JSON.stringify(sources),
     sourceUrlsExternal: JSON.stringify(sourceUrlsExternal),
+    queryRunnerCountersUrl: JSON.stringify(countersUrl),
   });
 }
 
