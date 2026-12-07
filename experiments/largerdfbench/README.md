@@ -178,6 +178,12 @@ Plot the execution times and HTTP requests per query, for the combinations that 
 $ npm run plot
 ```
 
+Export the results of the combinations that were run to `output/results.json`, as shown on [comunica.dev](https://comunica.dev/performance/) (see [Results on comunica.dev](#results-on-comunicadev)):
+
+```bash
+$ npm run report
+```
+
 To check the setup quickly, the experiment can also run over the sample of 4.1 million triples of the CI of Comunica,
 over which all queries produce the same results as over the full data.
 For this, set `"sample": true` in `jbr-experiment.json.template`, run `npm run generate-combinations`,
@@ -204,6 +210,18 @@ This happened once for all sources during the warmup round over the CI sample, o
 with a group for the combinations without delay (`no-delay`) and one for each delay (such as `50ms`).
 `plot_time` marks the mean time to the first result with a star.
 The FedX endpoint sends its first result as soon as FedX produced it, as Comunica does, so that the times to the first result are comparable.
+
+## Results on comunica.dev
+
+`npm run report` ([`report.js`](report.js)) writes the results of all combinations that were run to one JSON file, which the federated performance section of https://comunica.dev/performance/ shows:
+
+* A run per type of sources and delay (`runs`), each with the federation engines that ran over it, and the results per query: the median time, time to the first result, and number of results of the measured rounds, the mean number of HTTP requests, and the expected number of results from the LargeRDFBench results.
+* Results with the expected number of results, but with other values than most combinations, such as other datatypes of literals over QLever, are marked with `valuesDiffer`.
+  This is not checked for the queries with a LIMIT, as these can return other correct results in each execution.
+* The size of the data (the sample or the full data, from `generated/manifest.json`), and the images and settings of the experiment.
+
+To update the website, copy this file to `public/performance-federated/results.json` in the [website repository](https://github.com/comunica/website),
+and keep it with the plots in a directory per run, such as `results/2027-01/`, in the root of this repository, as in [experiments-centralized](https://github.com/comunica/experiments-centralized/tree/master/results).
 
 ## HTTP requests
 
