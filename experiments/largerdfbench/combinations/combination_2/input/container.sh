@@ -7,6 +7,8 @@ OXIGRAPH_IMAGE=${OXIGRAPH_IMAGE:-ghcr.io/oxigraph/oxigraph:0.5.13}
 QLEVER_IMAGE=${QLEVER_IMAGE:-experiments-federated/qlever}
 # hdt2rdf, to load the HDT datasets into the sources
 HDT_IMAGE=${HDT_IMAGE:-rfdhdt/hdt-cpp:latest}
+# Toxiproxy, to delay the traffic to the sources (start-delay.sh)
+TOXIPROXY_IMAGE=${TOXIPROXY_IMAGE:-ghcr.io/shopify/toxiproxy:2.12.0}
 
 # Images of the federation engines, built by build-images.sh
 COMUNICA_IMAGE=${COMUNICA_IMAGE:-experiments-federated/comunica}

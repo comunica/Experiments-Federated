@@ -106,9 +106,11 @@ public final class FedxEndpoint {
 		// Count all requests to the endpoints, and request SPARQL JSON results from them.
 		// The repositories shut down their own session manager when it is replaced, so a new one is shared.
 		// The client is not taken from getHttpClient(), as setHttpClient closes the client that the manager created.
+		// Idle connections are closed after 20 s, as Oxigraph answers a connection that is idle for 60 s with an error
+		// response, which the next request on that connection would read as its response.
 		SharedHttpClientSessionManager sharedSessionManager = new SharedHttpClientSessionManager();
-		sharedSessionManager.setHttpClient(new CountingHttpClient(
-				RDF4JHttpClients.newDefaultClient(sharedSessionManager.getDefaultHttpClientConfig())));
+		sharedSessionManager.setHttpClient(new CountingHttpClient(RDF4JHttpClients.newDefaultClient(
+				sharedSessionManager.getDefaultHttpClientConfig().toBuilder().idleConnectionTimeoutMs(20_000).build())));
 		HttpClientSessionManager sessionManager = new JsonSessionManager(sharedSessionManager);
 		for (Endpoint endpoint : repository.getFederationContext().getEndpointManager().getAvailableEndpoints()) {
 			if (endpoint.getRepository() instanceof SPARQLRepository sparqlRepository) {
@@ -263,6 +265,10 @@ public final class FedxEndpoint {
 								}
 							}
 							out.write("}");
+							// Send the first result right away, so that clients can measure the time to it.
+							if (results == 1) {
+								out.flush();
+							}
 						}
 					} catch (RuntimeException e) {
 						// The status was already sent, so the JSON is made invalid, as Comunica does,

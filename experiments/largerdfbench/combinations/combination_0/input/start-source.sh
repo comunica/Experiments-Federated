@@ -27,7 +27,6 @@ case "$type" in
     ;;
   # TODO: Comunica over HDT files ('comunica-hdt'), once the HDT optimizations of Comunica are merged,
   # with the HDT actor as in the comunica-hdt engine of https://github.com/comunica/experiments-centralized.
-  # TODO: let the sources expose VoID descriptions (with --emitVoid for Comunica), for the federation engines that use them.
   *)
     echo "Unknown source type: $type" >&2
     exit 1

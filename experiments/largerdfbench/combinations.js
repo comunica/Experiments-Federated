@@ -1,4 +1,5 @@
-// Generates jbr-combinations.json, with a combination for each federation engine over each type of sources.
+// Generates jbr-combinations.json, with a combination for each federation engine over each type of sources,
+// and for each federation engine over Oxigraph with each network delay.
 // Run `npm run generate-combinations` after changing this file.
 const fs = require('node:fs');
 
@@ -6,7 +7,6 @@ const datasets = [ 'ChEBI', 'DBPedia-Subset', 'DrugBank', 'GeoNames', 'Jamendo',
 const datasetPort = index => 4001 + index;
 
 // The types of sources, as in input/start-source.sh.
-// New types are appended, so that the combinations of the existing types keep their index.
 const sourceTypes = {
   oxigraph: {
     endpoint: port => `http://localhost:${port}/query`,
@@ -21,39 +21,73 @@ const sourceTypes = {
 };
 
 // The federation engines, as in input/start-federator.sh.
-// TODO: Comunica with cardinalities from VoID descriptions, once the sources expose them.
-const federators = [ 'comunica', 'comunica-ask', 'fedx' ];
+const federators = [ 'comunica', 'comunica-ask', 'comunica-void', 'comunica-ask-void', 'fedx' ];
+
+// The round-trip delays in ms between the federation engine and the sources (input/start-delay.sh),
+// each with a uniform jitter of 10% of the delay of each direction.
+const delays = [ 20, 50, 100 ];
+const delaySourceType = 'oxigraph';
+// The delay proxies of the sources, and of the VoID descriptions that the container of Comunica serves on port 4500
+const delayPort = index => 4201 + index;
+const voidPort = 4500;
+const voidDelayPort = 4600;
 
 const combinations = [];
-for (const [ sourceType, { endpoint, endpointExternal }] of Object.entries(sourceTypes)) {
-  for (const federator of federators) {
-    const id = `urn:jbr:largerdfbench:combination_${combinations.length}`;
-    const output = `combinations/combination_${combinations.length}/output`;
-    const sources = datasets.map((dataset, index) => ({
-      '@id': `${id}:hookSparqlEndpointSources_${dataset}`,
-      '@type': 'HookCli',
-      entrypoint: [ 'bash', 'input/start-source.sh', sourceType, dataset, String(datasetPort(index)), output ],
-      logName: dataset,
-    }));
-    const federation = {
-      '@id': `${id}:hookSparqlEndpoint`,
+function addCombination(name, federator, sourceType, delay) {
+  const id = `urn:jbr:largerdfbench:combination_${combinations.length}`;
+  const output = `combinations/combination_${combinations.length}/output`;
+  const { endpoint, endpointExternal } = sourceTypes[sourceType];
+  const sources = datasets.map((dataset, index) => ({
+    '@id': `${id}:hookSparqlEndpointSources_${dataset}`,
+    '@type': 'HookCli',
+    entrypoint: [ 'bash', 'input/start-source.sh', sourceType, dataset, String(datasetPort(index)), output ],
+    logName: dataset,
+  }));
+  const sourceUrlsExternal = datasets.map((_, index) => endpointExternal(datasetPort(index)));
+  let federatorEndpoints = datasets.map((_, index) => endpoint(datasetPort(index)));
+  let voidBase = `http://localhost:${voidPort}/`;
+  if (delay) {
+    sources.push({
+      '@id': `${id}:hookSparqlEndpointSources_delay`,
       '@type': 'HookCli',
       entrypoint: [
         'bash',
-        'input/start-federator.sh',
-        federator,
-        '3001',
+        'input/start-delay.sh',
+        String(delay),
+        String(Math.floor(delay / 20)),
         output,
-        ...datasets.map((_, index) => endpoint(datasetPort(index))),
+        ...datasets.map((_, index) => `${delayPort(index)}:${datasetPort(index)}`),
+        `${voidDelayPort}:${voidPort}`,
       ],
-      logName: 'federator',
-    };
-    combinations.push({
-      name: `${federator}-${sourceType}`,
-      hookSparqlEndpoint: JSON.stringify(federation),
-      hookSparqlEndpointSources: JSON.stringify(sources),
-      sourceUrlsExternal: JSON.stringify(datasets.map((_, index) => endpointExternal(datasetPort(index)))),
+      logName: 'delay',
     });
+    // Available once the delay of the proxies is set
+    sourceUrlsExternal.push(endpointExternal(delayPort(0)));
+    federatorEndpoints = datasets.map((_, index) => endpoint(delayPort(index)));
+    voidBase = `http://localhost:${voidDelayPort}/`;
+  }
+  const federation = {
+    '@id': `${id}:hookSparqlEndpoint`,
+    '@type': 'HookCli',
+    entrypoint: [ 'bash', 'input/start-federator.sh', federator, '3001', output, voidBase, ...federatorEndpoints ],
+    logName: 'federator',
+  };
+  combinations.push({
+    name,
+    hookSparqlEndpoint: JSON.stringify(federation),
+    hookSparqlEndpointSources: JSON.stringify(sources),
+    sourceUrlsExternal: JSON.stringify(sourceUrlsExternal),
+  });
+}
+
+for (const sourceType of Object.keys(sourceTypes)) {
+  for (const federator of federators) {
+    addCombination(`${federator}-${sourceType}`, federator, sourceType, 0);
+  }
+}
+for (const delay of delays) {
+  for (const federator of federators) {
+    addCombination(`${federator}-${delaySourceType}-${delay}ms`, federator, delaySourceType, delay);
   }
 }
 

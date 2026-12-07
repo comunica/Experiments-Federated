@@ -4,7 +4,7 @@ This repo contains experiments to compare the performance of Comunica when used 
 
 Please refer to the README within each `experiments/*` directory on how to run these experiments:
 
-* [`experiments/largerdfbench`](experiments/largerdfbench): the full FedBench part of LargeRDFBench, with Comunica (with and without COUNT queries) and FedX as federation engines, over Oxigraph endpoints.
+* [`experiments/largerdfbench`](experiments/largerdfbench): the full FedBench part of LargeRDFBench, with Comunica (with COUNT queries, ASK queries, or VoID descriptions) and FedX as federation engines, over Oxigraph and QLever endpoints, with and without a network delay.
 
 The files that the experiments share, such as the scripts that start the sources and federation engines, and their Dockerfiles, are in [`input_common/`](input_common), which each experiment links as its `input/` directory.
 

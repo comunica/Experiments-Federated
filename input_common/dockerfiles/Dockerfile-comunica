@@ -4,6 +4,7 @@
 FROM comunica/query-sparql:next@sha256:589a8cd9ad5fba215f4e4870c77313fef7944097117f02d33046fc350114f8b3
 
 COPY comunica/config-ask.json config/config-ask.json
+COPY comunica/serve-void.js serve-void.js
 
 ENV NODE_ENV=production
 

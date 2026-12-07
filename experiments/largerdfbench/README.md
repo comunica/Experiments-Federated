@@ -2,21 +2,41 @@
 
 This experiment compares federation engines on the full FedBench part of [LargeRDFBench](https://github.com/dice-group/LargeRDFBench):
 9 datasets with 165 million triples, each behind its own SPARQL endpoint, and the 23 queries S1 to S14 and C1 to C9.
+The sources run on the same machine as the federation engine, and, in some combinations, behind a [network delay](#network-delay).
 It was created with [jbr](https://github.com/rubensworks/jbr.js) and its [LargeRDFBench experiment](https://github.com/rubensworks/jbr.js/tree/master/packages/experiment-largerdfbench),
 which downloads the datasets (as HDT files), queries and expected results from the [LargeRDFBench Interoperable Edition](https://zenodo.org/records/22140177).
 
 ## Combinations
 
-| Combination | Name | Federation engine | Sources |
-|---|---|---|---|
-| `combination_0` | `comunica-oxigraph` | Comunica with its default configuration: cardinalities from COUNT queries, which fall back to ASK queries for sources that do not answer them in time | Oxigraph |
-| `combination_1` | `comunica-ask-oxigraph` | Comunica without COUNT queries, which prunes sources with ASK queries ([`config-ask.json`](../../input_common/comunica/config-ask.json)) | Oxigraph |
-| `combination_2` | `fedx-oxigraph` | [FedX](https://rdf4j.org/documentation/programming/federation/) of RDF4J 6.1.0 with its default configuration, behind [a minimal SPARQL endpoint](../../input_common/fedx/src/main/java/experiments/FedxEndpoint.java) | Oxigraph |
-| `combination_3` | `comunica-qlever` | Comunica with its default configuration | QLever |
-| `combination_4` | `comunica-ask-qlever` | Comunica without COUNT queries | QLever |
-| `combination_5` | `fedx-qlever` | FedX | QLever |
+| Combination | Name | Federation engine | Sources | Round-trip delay |
+|---|---|---|---|---|
+| `combination_0` | `comunica-oxigraph` | Comunica with its default configuration: cardinalities from COUNT queries, which fall back to ASK queries for sources that do not answer them in time | Oxigraph | - |
+| `combination_1` | `comunica-ask-oxigraph` | Comunica without COUNT queries, which prunes sources with ASK queries ([`config-ask.json`](../../input_common/comunica/config-ask.json)) | Oxigraph | - |
+| `combination_2` | `comunica-void-oxigraph` | Comunica with its default configuration over the [VoID descriptions](#void-descriptions) of the sources: cardinalities from these, and from COUNT queries for the patterns that these do not cover | Oxigraph | - |
+| `combination_3` | `comunica-ask-void-oxigraph` | Comunica without COUNT queries over the VoID descriptions of the sources: cardinalities from these, and ASK queries to prune sources | Oxigraph | - |
+| `combination_4` | `fedx-oxigraph` | [FedX](https://rdf4j.org/documentation/programming/federation/) of RDF4J 6.1.0 with its default configuration, behind [a minimal SPARQL endpoint](../../input_common/fedx/src/main/java/experiments/FedxEndpoint.java) | Oxigraph | - |
+| `combination_5` | `comunica-qlever` | Comunica with COUNT queries | QLever | - |
+| `combination_6` | `comunica-ask-qlever` | Comunica with ASK queries | QLever | - |
+| `combination_7` | `comunica-void-qlever` | Comunica over VoID descriptions, with COUNT queries | QLever | - |
+| `combination_8` | `comunica-ask-void-qlever` | Comunica over VoID descriptions, with ASK queries | QLever | - |
+| `combination_9` | `fedx-qlever` | FedX | QLever | - |
+| `combination_10` | `comunica-oxigraph-20ms` | Comunica with COUNT queries | Oxigraph | 20 ms |
+| `combination_11` | `comunica-ask-oxigraph-20ms` | Comunica with ASK queries | Oxigraph | 20 ms |
+| `combination_12` | `comunica-void-oxigraph-20ms` | Comunica over VoID descriptions, with COUNT queries | Oxigraph | 20 ms |
+| `combination_13` | `comunica-ask-void-oxigraph-20ms` | Comunica over VoID descriptions, with ASK queries | Oxigraph | 20 ms |
+| `combination_14` | `fedx-oxigraph-20ms` | FedX | Oxigraph | 20 ms |
+| `combination_15` | `comunica-oxigraph-50ms` | Comunica with COUNT queries | Oxigraph | 50 ms |
+| `combination_16` | `comunica-ask-oxigraph-50ms` | Comunica with ASK queries | Oxigraph | 50 ms |
+| `combination_17` | `comunica-void-oxigraph-50ms` | Comunica over VoID descriptions, with COUNT queries | Oxigraph | 50 ms |
+| `combination_18` | `comunica-ask-void-oxigraph-50ms` | Comunica over VoID descriptions, with ASK queries | Oxigraph | 50 ms |
+| `combination_19` | `fedx-oxigraph-50ms` | FedX | Oxigraph | 50 ms |
+| `combination_20` | `comunica-oxigraph-100ms` | Comunica with COUNT queries | Oxigraph | 100 ms |
+| `combination_21` | `comunica-ask-oxigraph-100ms` | Comunica with ASK queries | Oxigraph | 100 ms |
+| `combination_22` | `comunica-void-oxigraph-100ms` | Comunica over VoID descriptions, with COUNT queries | Oxigraph | 100 ms |
+| `combination_23` | `comunica-ask-void-oxigraph-100ms` | Comunica over VoID descriptions, with ASK queries | Oxigraph | 100 ms |
+| `combination_24` | `fedx-oxigraph-100ms` | FedX | Oxigraph | 100 ms |
 
-The combinations are generated from [`combinations.js`](combinations.js), as a combination for each federation engine over each type of sources.
+The combinations are generated from [`combinations.js`](combinations.js): one for each federation engine over each type of sources, and one for each federation engine over Oxigraph with each delay.
 
 ## Setup
 
@@ -28,7 +48,7 @@ The combinations are generated from [`combinations.js`](combinations.js), as a c
     See [QLever sources](#qlever-sources) for how it is configured.
 
   All combinations with the same type of sources use the same stores.
-* The federation engine is a SPARQL endpoint on port 3001 over the 9 endpoints.
+* The federation engine is a SPARQL endpoint on port 3001 over the 9 endpoints, or over their [delay proxies](#network-delay) on ports 4201 to 4209.
 * Each source and the federation engine run in their own Docker container, limited to one CPU core, with the network of the host.
 * Each query is evaluated without the caches of earlier queries, so that it includes its source selection:
   Comunica runs with `--invalidateCache`, and the source selection cache of FedX is cleared before each query.
@@ -37,11 +57,53 @@ The combinations are generated from [`combinations.js`](combinations.js), as a c
   With the thousands of queries that a federation engine sends to a source, these threads exhaust the threads of the machine, after which the sources fail.
   Without a timeout, a source keeps evaluating a query until it ends or its client disconnects, also when the federation engine timed out.
 * After a query failed or timed out, the FedX endpoint aborts the remaining tasks of FedX by resetting its schedulers, as Comunica does by stopping its worker, so that they do not slow down the next queries.
+* The FedX endpoint closes HTTP connections to the sources after 20 seconds without requests, instead of 5 minutes.
+  Oxigraph 0.5.13 answers a connection that is idle for 60 seconds with an error response (`Resource temporarily unavailable (os error 11)`), which FedX would read as the response to its next request on that connection, so that most queries failed after one that took longer than a minute.
   The error is reported as invalid SPARQL JSON results, as the status code was already sent, so that sparql-benchmark-runner records it as an error.
 * Each query runs in 1 warmup round and 3 measured rounds.
 * The federation engines can use up to 16 GB of memory.
 
 The images, CPU cores, memory and timeout are set in [`input_common/container.sh`](../../input_common/container.sh), and can be overridden with environment variables of the same name.
+
+## VoID descriptions
+
+Oxigraph and QLever do not describe their data with [VoID](https://www.w3.org/TR/void/), so `comunica-void` and `comunica-ask-void` generate these descriptions themselves, with SPARQL aggregate queries over each source ([`generate-void.js`](../../input_common/generate-void.js)).
+They contain the same statistics as the descriptions of Comunica's own SPARQL endpoint with `--emitVoid`: the number of triples and of distinct subjects and objects, in total and per property, and the number of entities, in total and per class.
+
+* Each description is generated when the federation engine first starts, and kept in `generated/void/` until a source is loaded again.
+  Over the full data, this takes a while for the largest sources.
+* The descriptions are served from the container of Comunica on port 4500, as Comunica reads its sources over HTTP.
+  With a network delay, Comunica reads them through a delay proxy on port 4600, as if they were served by the sources.
+  Each refers to the SPARQL endpoint of its source with `sd:endpoint`, which Comunica then queries.
+* Comunica reads them at each query, as it runs with `--invalidateCache`, so that their transfer and parsing is part of the execution time.
+
+`comunica-void` sends COUNT queries for the patterns that the descriptions give no estimate for, while `comunica-ask-void` leaves their cardinality unknown, and prunes sources with ASK queries.
+
+FedX does not use VoID descriptions, as it has no cardinality statistics: it selects sources with ASK queries, and orders joins with heuristics.
+
+## Network delay
+
+In most evaluations of LargeRDFBench, the sources and the federation engine run on the same machine or network, so that the network adds well under a millisecond to each request.
+Real federations are spread over the internet, where each request takes at least one round trip:
+about 20 ms between machines in the same region, 50 ms within a continent, and 100 ms across the Atlantic.
+This favors engines that need fewer sequential requests over engines that need less CPU per request.
+
+The combinations with a delay put [Toxiproxy](https://github.com/Shopify/toxiproxy) 2.12.0 between the federation engine and the sources ([`start-delay.sh`](../../input_common/start-delay.sh)),
+with a proxy on localhost for each source on ports 4201 to 4209, and one for the VoID descriptions on port 4600.
+
+* Each direction is delayed by half of the round-trip delay, plus or minus a uniform jitter of about 10% of that: 1, 2 and 5 ms for the round-trip delays of 20, 50 and 100 ms.
+  The jitter has a fixed seed, but the order of the requests still varies between runs.
+* Toxiproxy runs in its own container (`delay`), limited to one CPU core like the others.
+* The proxies only accept connections once their delay is set, after which the federation engine starts.
+* Only Oxigraph is used as sources with a delay, to keep the number of combinations down.
+
+The delay is a simplification of a real network:
+
+* Opening a connection takes no extra round trip, as the connections to the proxies are local, while TCP and TLS take one to three round trips over the internet.
+  Both federation engines keep their connections open between requests, so this mostly affects the first requests of a query.
+* The bandwidth is not limited, which favors plans that download large parts of a source.
+* Toxiproxy delays each chunk of data, and keeps their order, so that a large response arrives as fast as without delay, only later.
+* The jitter of real networks has a long tail, rather than a uniform distribution.
 
 ## QLever sources
 
@@ -70,6 +132,7 @@ Over the CI sample, such a request for 3 subjects takes 37 ms instead of 2 ms wi
 
 * Linux, as the containers use the network of the host
 * [Docker](https://www.docker.com/)
+* `curl`, to set the delay of the proxies
 * [Node.js](https://nodejs.org/en/) _(24 or higher)_: on Node.js 22, the queries of sparql-benchmark-runner fail with `invalid content-length header`.
   Its version of fetch-sparql-endpoint sets the `Content-Length` header itself, which the `fetch` of Node.js 22 then sends twice (`7, 7`).
   `undici` 8, which jbr loads through `@comunica/actor-http-fetch`, replaces the dispatcher of the global `fetch` as soon as it is loaded, and rejects this header.
@@ -109,7 +172,7 @@ $ npm run jbr -- run
 
 A single combination can be run with `npm run jbr -- run -c <index>`, and a subset of the queries with `-f <regex>`.
 
-Plot the execution times and HTTP requests per query:
+Plot the execution times and HTTP requests per query, for the combinations that were run:
 
 ```bash
 $ npm run plot
@@ -125,7 +188,7 @@ The sources then load its N-Triples files instead of the HDT files.
 
 Each combination writes to `combinations/combination_<index>/output/`, which is linked from `output/combination_<index>`:
 
-* `query-times.csv`: the aggregated results per query of [sparql-benchmark-runner](https://github.com/comunica/sparql-benchmark-runner.js), with the execution time in milliseconds (`time`), the number of results, errors, and the number of HTTP requests that the federation engine sent to the sources (`httpRequests`).
+* `query-times.csv`: the aggregated results per query of [sparql-benchmark-runner](https://github.com/comunica/sparql-benchmark-runner.js), with the execution time in milliseconds (`time`), the number of results, errors, the number of HTTP requests that the federation engine sent to the sources (`httpRequests`), and the time at which each result arrived (`timestamps`), of which the first is the time to the first result.
 * `query-results-raw.json`: the results of each execution of each query.
 * `stats-<container>.csv`: the CPU and memory usage of each container, every 5 seconds.
 * `logs/`: the output of each container, and the time to start the sources and the federation engine (`load-time.csv`).
@@ -137,7 +200,10 @@ In its default configuration, Comunica stops sending COUNT queries to a source f
 Comunica logs this in `logs/cli-federator-stderr.txt` as `Not sending COUNT queries over patterns to <source>`.
 This happened once for all sources during the warmup round over the CI sample, on a machine with 4 cores, so check that log before comparing the results of `combination_0`.
 
-`npm run plot` writes `plot_time` and `plot_requests` (CSV, TeX and SVG) with the mean execution time and number of HTTP requests of each query per combination, on a logarithmic axis.
+`npm run plot` ([`plot.js`](plot.js)) writes `plot_time_<group>` and `plot_requests_<group>` (CSV, TeX and SVG) with the mean execution time and number of HTTP requests of each query per combination, on a logarithmic axis,
+with a group for the combinations without delay (`no-delay`) and one for each delay (such as `50ms`).
+`plot_time` marks the mean time to the first result with a star.
+The FedX endpoint sends its first result as soon as FedX produced it, as Comunica does, so that the times to the first result are comparable.
 
 ## HTTP requests
 
@@ -153,16 +219,14 @@ The queries are sent one by one, so the requests of a query are those between it
 1. Add the source type to `sourceTypes` in [`combinations.js`](combinations.js), and how to load and start it in [`load-source.sh`](../../input_common/load-source.sh) and [`start-source.sh`](../../input_common/start-source.sh).
    Or add the federation engine to `federators`, and how to start it in [`start-federator.sh`](../../input_common/start-federator.sh).
 2. Run `npm run generate-combinations`.
-3. Add the label of each new combination to `--overrideCombinationLabels` of the plot scripts in `package.json`.
 
-New source types and federation engines are appended, so that the existing combinations keep their index.
+The combinations without delay come first, by type of sources, followed by those with a delay, so that adding a federation engine or type of sources changes the index of later combinations.
 
 ## TODO
 
 * Pin the Comunica image in [`Dockerfile-comunica`](../../input_common/dockerfiles/Dockerfile-comunica) to the release that includes the federation improvements of `next/minor`.
   It is now the `next` image of `next/minor` at commit `2daef6739e`, which includes them, but is not a release.
-* Comunica over the HDT files as a second type of sources (`comunica-hdt`), once the HDT optimizations of Comunica are merged, as the performance of federation also depends on the sources.
-* Sources that expose VoID descriptions (such as Comunica with `--emitVoid`), with a combination of Comunica that estimates cardinalities from them.
+* Comunica over the HDT files as another type of sources (`comunica-hdt`), once the HDT optimizations of Comunica are merged, as the performance of federation also depends on the sources.
 
 ## Usage if jbr is installed globally
 

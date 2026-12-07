@@ -25,6 +25,8 @@ if [ -f "$store/.loaded" ]; then
   exit 0
 fi
 rm -rf "$store"
+# The VoID descriptions of start-federator.sh describe the loaded data
+rm -rf generated/void
 mkdir -p "$store"
 start=$(date +%s%N)
 
