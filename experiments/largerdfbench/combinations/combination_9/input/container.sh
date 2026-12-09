@@ -3,7 +3,7 @@
 
 # Images of the sources
 OXIGRAPH_IMAGE=${OXIGRAPH_IMAGE:-ghcr.io/oxigraph/oxigraph:0.5.13}
-# QLever, built by build-images.sh
+# QLever, built by prepare-hook.sh
 QLEVER_IMAGE=${QLEVER_IMAGE:-experiments-federated/qlever}
 # hdt2rdf, to load the HDT datasets into the sources
 HDT_IMAGE=${HDT_IMAGE:-rfdhdt/hdt-cpp:latest}
@@ -12,7 +12,7 @@ TOXIPROXY_IMAGE=${TOXIPROXY_IMAGE:-ghcr.io/shopify/toxiproxy:2.12.0}
 # Node.js, to count the bytes to the sources (start-count.sh)
 NODE_IMAGE=${NODE_IMAGE:-node:24.11.1-alpine}
 
-# Images of the federation engines, built by build-images.sh
+# Images of the federation engines, built by prepare-hook.sh
 COMUNICA_IMAGE=${COMUNICA_IMAGE:-experiments-federated/comunica}
 FEDX_IMAGE=${FEDX_IMAGE:-experiments-federated/fedx}
 
@@ -27,6 +27,26 @@ QUERY_TIMEOUT=${QUERY_TIMEOUT:-300}
 # so that the many queries of a federation engine can exhaust the threads of the machine.
 # QLever always has a timeout, which is QUERY_TIMEOUT if this is empty.
 SOURCE_QUERY_TIMEOUT=${SOURCE_QUERY_TIMEOUT:-}
+
+# Build an image from input_common/dockerfiles/Dockerfile-<name>, unless it was already built from the same files.
+# The files are its Dockerfile and the directory of the same name, if any, which it copies from.
+# Usage: build_image <name> <image>
+build_image() {
+  local name=$1 image=$2 dir hash
+  dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+  hash=$(cd "$dir" && { cat "dockerfiles/Dockerfile-$name"; [ ! -d "$name" ] || find "$name" -type f | sort | xargs cat; } \
+    | sha256sum | cut -d ' ' -f 1)
+  if [ "$(docker image inspect -f '{{index .Config.Labels "experiments-federated.hash"}}' "$image" 2> /dev/null)" = "$hash" ]; then
+    return
+  fi
+  docker build -t "$image" --label "experiments-federated.hash=$hash" -f "$dir/dockerfiles/Dockerfile-$name" "$dir"
+}
+
+# Pull an image, unless it is already present.
+# Usage: pull_image <image>
+pull_image() {
+  docker image inspect "$1" > /dev/null 2>&1 || docker pull "$1"
+}
 
 # Record the CPU and memory usage of a container every 5 seconds.
 # Usage: record_stats <container name> <CSV file>

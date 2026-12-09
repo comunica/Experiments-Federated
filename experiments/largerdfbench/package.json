@@ -16,7 +16,6 @@
     "validate": "jbr validate",
     "generate-combinations": "node combinations.js && jbr generate-combinations",
     "build-images": "bash input/build-images.sh",
-    "prepare-sources": "bash input/prepare-sources.sh oxigraph qlever",
     "plot": "node plot.js",
     "report": "node report.js"
   }
