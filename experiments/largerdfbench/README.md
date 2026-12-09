@@ -212,6 +212,7 @@ This happened once for all sources during the warmup round over the CI sample, o
 with a group for the combinations without delay (`no-delay`) and one for each delay (such as `50ms`).
 `plot_time` marks the mean time to the first result with a star.
 The FedX endpoint sends its first result as soon as FedX produced it, as Comunica does, so that the times to the first result are comparable.
+Like Comunica, it disables Nagle's algorithm, as the rest of the response would otherwise wait for the acknowledgement of the first result (about 40 ms on Linux).
 
 ## Results on comunica.dev
 
