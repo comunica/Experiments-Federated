@@ -1,19 +1,41 @@
 // Writes a SPARQL service description with VoID statistics of a SPARQL endpoint, as Comunica's --emitVoid does.
 // Usage: node generate-void.js <endpoint URL> <output file>
 const fs = require('node:fs');
+const http = require('node:http');
+const https = require('node:https');
 
 const [ endpoint, output ] = process.argv.slice(2);
 
-async function select(query) {
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/sparql-results+json' },
-    body: new URLSearchParams({ query }),
+// Not with fetch, which fails if the response does not start within 5 minutes,
+// while these queries take longer over the full data, as their results come at the end.
+function request(query) {
+  const body = new URLSearchParams({ query }).toString();
+  return new Promise((resolve, reject) => {
+    const client = endpoint.startsWith('https:') ? https : http;
+    client.request(endpoint, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/x-www-form-urlencoded',
+        'content-length': Buffer.byteLength(body),
+        accept: 'application/sparql-results+json',
+      },
+    }, (response) => {
+      const chunks = [];
+      response.on('data', chunk => chunks.push(chunk));
+      response.on('end', () => resolve({ status: response.statusCode, text: Buffer.concat(chunks).toString('utf8') }));
+      response.on('error', reject);
+    }).on('error', reject).end(body);
   });
-  if (!response.ok) {
-    throw new Error(`${response.status} for ${query}: ${await response.text()}`);
+}
+
+async function select(query) {
+  const start = Date.now();
+  const { status, text } = await request(query);
+  if (status < 200 || status >= 300) {
+    throw new Error(`${endpoint} answered ${status} after ${(Date.now() - start) / 1000} s to ${query}: ${text}`);
   }
-  return (await response.json()).results.bindings;
+  console.error(`${endpoint}: ${(Date.now() - start) / 1000} s for ${query}`);
+  return JSON.parse(text).results.bindings;
 }
 
 const iri = value => `<${value.replace(/[\u0000- <>"{}|^`\\]/gu, c => `\\u${c.codePointAt(0).toString(16).padStart(4, '0')}`)}>`;
