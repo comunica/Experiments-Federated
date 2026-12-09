@@ -2,7 +2,7 @@
   "private": true,
   "name": "largerdfbench",
   "engines": {
-    "node": ">=24"
+    "node": ">=22.19.0"
   },
   "dependencies": {
     "@jbr-experiment/largerdfbench": "^6.8.0",
