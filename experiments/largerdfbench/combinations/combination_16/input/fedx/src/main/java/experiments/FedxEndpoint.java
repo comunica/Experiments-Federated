@@ -120,6 +120,9 @@ public final class FedxEndpoint {
 
 		int queryTimeout = timeout;
 		boolean clearSourceSelectionCache = clearCache;
+		// Without Nagle's algorithm, as Comunica, so that the writes after the flushed first result are not held back
+		// until the client acknowledges it (about 40 ms on Linux).
+		System.setProperty("sun.net.httpserver.nodelay", "true");
 		HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
 		server.setExecutor(Executors.newFixedThreadPool(4));
 		server.createContext("/sparql",
