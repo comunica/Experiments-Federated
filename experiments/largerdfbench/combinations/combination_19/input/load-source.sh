@@ -30,9 +30,15 @@ rm -rf generated/void
 mkdir -p "$store"
 start=$(date +%s%N)
 
-# Write the triples of the HDT file to stdout, to avoid writing them to disk
+# Write the triples of the HDT file to stdout as valid N-Triples, to avoid writing them to disk.
+# Without a log, and removed on exit, as hdt2rdf otherwise keeps writing to the log of Docker if the loader fails.
+hdt_container="hdt2rdf-$type-$dataset"
+trap 'docker rm -f "$hdt_container" > /dev/null 2>&1 || true' EXIT
 hdt_triples() {
-  docker run --rm -v "$PWD/generated/datasets:/datasets:ro" "$HDT_IMAGE" hdt2rdf -f ntriples "/datasets/$dataset.hdt" -
+  docker rm -f "$hdt_container" > /dev/null 2>&1 || true
+  docker run --rm --name "$hdt_container" --log-driver none -v "$PWD/generated/datasets:/datasets:ro" "$HDT_IMAGE" \
+    hdt2rdf -f ntriples "/datasets/$dataset.hdt" - \
+    | node "$(dirname "$0")/repair-ntriples.js"
 }
 
 case "$type" in
