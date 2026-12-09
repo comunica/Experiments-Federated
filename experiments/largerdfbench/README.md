@@ -43,6 +43,8 @@ The combinations are generated from [`combinations.js`](combinations.js): one fo
 * Each dataset is served by its own endpoint, on ports 4001 to 4009:
   * [Oxigraph](https://github.com/oxigraph/oxigraph) 0.5.13 in read-only mode.
     Its store in `generated/oxigraph/<dataset>/` is loaded once, by streaming the triples of the HDT file through `hdt2rdf` of [hdt-cpp](https://github.com/rdfhdt/hdt-cpp) into the bulk loader of Oxigraph.
+    `hdt2rdf` writes the terms as stored in the HDT file, and some are not valid N-Triples, such as the literal `"@Seven\"@en"@Seven"@en` in DBPedia-Subset, which Oxigraph and QLever reject.
+    [`repair-ntriples.js`](../../input_common/repair-ntriples.js) rewrites these triples as valid N-Triples in between, and reports how many it changed.
   * Or [QLever](https://github.com/ad-freiburg/qlever) 0.7.0, from [its package repository](https://packages.qlever.dev) ([`Dockerfile-qlever`](../../input_common/dockerfiles/Dockerfile-qlever)).
     Its index in `generated/qlever/<dataset>/` is built once in the same way, with the settings of [experiments-centralized](https://github.com/comunica/experiments-centralized).
     See [QLever sources](#qlever-sources) for how it is configured.
