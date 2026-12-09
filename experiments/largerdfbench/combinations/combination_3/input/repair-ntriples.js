@@ -3,13 +3,13 @@
 // such as the literal "@Seven\"@en"@Seven"@en in DBPedia-Subset, which Oxigraph and QLever reject.
 // A literal is taken to end at the last quote of its triple, and its value is escaped where needed.
 // A datatype IRI without a scheme, as in "^^\"@en"^^<@e>, is taken to be part of the value.
-// Forbidden characters in IRIs are percent-encoded, and in blank node labels replaced by their code point.
+// Other forbidden characters in IRIs are percent-encoded, and in blank node labels replaced by their code point.
 // Valid lines are written unchanged. The repaired triples are counted on stderr, with examples.
 // Usage: node repair-ntriples.js < in.nt > out.nt
 const { StringDecoder } = require('node:string_decoder');
 const { Transform } = require('node:stream');
 
-const IRI = String.raw`<[a-zA-Z][a-zA-Z0-9+.\-]*:[^\x00-\x20<>"{}|^\x60\\]*>`;
+const IRI = String.raw`<[a-zA-Z][a-zA-Z0-9+.\-]*:(?:[^\x00-\x20<>"{}|^\x60\\]|\\u[0-9A-Fa-f]{4}|\\U[0-9A-Fa-f]{8})*>`;
 const BLANK = String.raw`_:[A-Za-z0-9_](?:[A-Za-z0-9_.\-]*[A-Za-z0-9_\-])?`;
 const STRING = String.raw`"(?:[^"\\\n\r]|\\[tbnrf"'\\]|\\u[0-9A-Fa-f]{4}|\\U[0-9A-Fa-f]{8})*"`;
 const LANGUAGE = String.raw`@[a-zA-Z]+(?:-[a-zA-Z0-9]+)*`;
@@ -29,9 +29,10 @@ function count(kind, before, after) {
   repairs.set(kind, repair);
 }
 
+// Keeps \u and \U escapes, which N-Triples allows in IRIs
 function repairIri(iri) {
-  return `<${iri.replaceAll(/[\x00-\x20<>"{}|^\x60\\]/gu,
-    char => `%${char.codePointAt(0).toString(16).toUpperCase().padStart(2, '0')}`)}>`;
+  return `<${iri.replaceAll(/\\(?:u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8})|[\x00-\x20<>"{}|^\x60\\]/gu,
+    match => match.length > 1 ? match : `%${match.codePointAt(0).toString(16).toUpperCase().padStart(2, '0')}`)}>`;
 }
 
 function repairBlank(label) {
