@@ -262,7 +262,7 @@ The combinations without delay come first, by type of sources, followed by those
 ## TODO
 
 * Pin the Comunica image in [`Dockerfile-comunica`](../../input_common/dockerfiles/Dockerfile-comunica) to the release that includes the federation improvements of `next/minor`.
-  It is now the `next` image of `next/minor` at commit `2daef6739e`, which includes them, but is not a release.
+  It is now the `next` image of `next/minor` at commit `1b53098072`, which includes them, but is not a release.
 * Comunica over the HDT files as another type of sources (`comunica-hdt`), once the HDT optimizations of Comunica are merged, as the performance of federation also depends on the sources.
 
 ## Usage if jbr is installed globally

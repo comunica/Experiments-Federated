@@ -1,7 +1,7 @@
-# The next image of Comunica, built from next/minor at 2daef6739e.
+# The next image of Comunica, built from next/minor at 1b53098072.
 # TODO: pin to the release that includes the federation improvements of next/minor.
 # When bumping, check that config/config-ask.json still matches config/config-default.json in this image.
-FROM comunica/query-sparql:next@sha256:589a8cd9ad5fba215f4e4870c77313fef7944097117f02d33046fc350114f8b3
+FROM comunica/query-sparql:next@sha256:1ffcac30dcb73518518a0c4be2ea69db97939630b907b4bea8c73e9304c2d8a5
 
 COPY comunica/config-ask.json config/config-ask.json
 COPY comunica/serve-void.js serve-void.js
