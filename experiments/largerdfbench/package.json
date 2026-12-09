@@ -1,0 +1,23 @@
+{
+  "private": true,
+  "name": "largerdfbench",
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@jbr-experiment/largerdfbench": "^6.8.0",
+    "@jbr-hook/cli": "^6.7.0",
+    "@rubensworks/process-sparql-benchmark-results": "^1.4.2",
+    "cross-env": "^7.0.3",
+    "jbr": "^6.6.0"
+  },
+  "scripts": {
+    "jbr": "cross-env NODE_OPTIONS=--max-old-space-size=8192 jbr",
+    "validate": "jbr validate",
+    "generate-combinations": "node combinations.js && jbr generate-combinations",
+    "build-images": "bash input/build-images.sh",
+    "prepare-sources": "bash input/prepare-sources.sh oxigraph qlever",
+    "plot": "node plot.js",
+    "report": "node report.js"
+  }
+}

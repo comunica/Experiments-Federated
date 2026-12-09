@@ -1,0 +1,16 @@
+# FedX of RDF4J behind a minimal SPARQL endpoint (fedx/src/main/java/experiments/FedxEndpoint.java).
+# The RDF4J version is set in fedx/pom.xml.
+FROM maven:3-eclipse-temurin-25 AS build
+
+WORKDIR /fedx
+COPY fedx/pom.xml .
+RUN mvn -B -q dependency:go-offline
+COPY fedx/src src
+RUN mvn -B -q package dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target/lib
+
+FROM eclipse-temurin:25-jre
+
+COPY --from=build /fedx/target/classes /fedx/classes
+COPY --from=build /fedx/target/lib /fedx/lib
+
+ENTRYPOINT ["java", "-cp", "/fedx/classes:/fedx/lib/*", "experiments.FedxEndpoint"]
