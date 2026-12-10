@@ -55,10 +55,10 @@ function median(values) {
 
 const round = value => value === null ? null : Math.round(value * 10) / 10;
 
-// Published numbers of results that no correct execution over these datasets returns, as they were obtained over
-// other copies of the data. C7 returns coordinates that the datasets state both as xsd:float and as xsd:double,
-// which DISTINCT keeps apart.
-const CORRECTIONS = { C7: { published: 112, expected: 134 } };
+// The numbers of results over each type of sources of the queries whose LargeRDFBench results (112 for C7) were
+// obtained over other copies of the data. C7 returns coordinates that the datasets state both as xsd:float and as
+// xsd:double, which DISTINCT keeps apart, unless the sources merge literals with the same value, as QLever does.
+const CORRECTIONS = { C7: { oxigraph: 134, qlever: 92 } };
 
 // The expected number of results of each query, from the results that jbr downloaded,
 // and the queries whose results can differ between correct executions, as they have a LIMIT (C9 orders on values with ties)
@@ -67,8 +67,7 @@ const limited = new Set();
 for (const query of experiment.queries) {
   const file = `generated/results/${query}.srj`;
   if (fs.existsSync(file)) {
-    const count = JSON.parse(fs.readFileSync(file, 'utf8')).results.bindings.length;
-    expected[query] = CORRECTIONS[query]?.published === count ? CORRECTIONS[query].expected : count;
+    expected[query] = JSON.parse(fs.readFileSync(file, 'utf8')).results.bindings.length;
   }
   const text = fs.existsSync(`generated/queries/${query}.sparql`) ? fs.readFileSync(`generated/queries/${query}.sparql`, 'utf8') : '';
   if (/\bLIMIT\b/iu.test(text)) {
@@ -77,7 +76,7 @@ for (const query of experiment.queries) {
 }
 
 // The results of a query in a combination, with the median over its executions.
-function toTemplate(row) {
+function toTemplate(row, sources) {
   const times = row.times.split(' ').filter(Boolean).map(Number);
   const succeeded = times.filter(Number.isFinite);
   const firsts = JSON.parse(row.timestampsAll || '[]').filter(stamps => stamps.length > 0).map(stamps => stamps[0]);
@@ -94,7 +93,7 @@ function toTemplate(row) {
     bytesSent: mean('bytesSent'),
     bytesReceived: mean('bytesReceived'),
     results: succeeded.length > 0 ? Number(row.resultsMin) : null,
-    expected: expected[row.name] ?? null,
+    expected: CORRECTIONS[row.name]?.[sources] ?? expected[row.name] ?? null,
   };
   const voidBytes = (mean('voidBytesSent') ?? 0) + (mean('voidBytesReceived') ?? 0);
   if (voidBytes > 0) {
@@ -123,7 +122,7 @@ for (const [ index, { name }] of combinations.entries()) {
   }
   const templates = {};
   for (const row of parseCsv(fs.readFileSync(file, 'utf8'))) {
-    templates[row.name] = toTemplate(row);
+    templates[row.name] = toTemplate(row, sources);
   }
   runs.get(key).engines.push({ name: engine, label: LABELS[engine] ?? engine, combination: index, templates });
 }

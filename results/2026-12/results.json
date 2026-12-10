@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-10T05:45:27.316Z",
+  "generatedAt": "2026-12-10T05:48:58.647Z",
   "experiment": "LargeRDFBench",
   "reference": "comunica",
   "dataset": {
@@ -6420,7 +6420,7 @@
               "bytesSent": null,
               "bytesReceived": null,
               "results": 92,
-              "expected": 134
+              "expected": 92
             },
             "C8": {
               "time": 1092,
@@ -6726,7 +6726,7 @@
               "bytesSent": null,
               "bytesReceived": null,
               "results": 92,
-              "expected": 134
+              "expected": 92
             },
             "C8": {
               "time": 1184,
@@ -7032,7 +7032,7 @@
               "bytesSent": null,
               "bytesReceived": null,
               "results": 92,
-              "expected": 134
+              "expected": 92
             },
             "C8": {
               "time": 1174,
@@ -7338,7 +7338,7 @@
               "bytesSent": null,
               "bytesReceived": null,
               "results": 92,
-              "expected": 134
+              "expected": 92
             },
             "C8": {
               "time": 1180,
@@ -7648,7 +7648,7 @@
               "bytesSent": null,
               "bytesReceived": null,
               "results": 92,
-              "expected": 134
+              "expected": 92
             },
             "C8": {
               "time": 292633,

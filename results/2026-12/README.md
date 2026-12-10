@@ -63,8 +63,8 @@ The FedX endpoint reports these failures as invalid SPARQL JSON results, so that
 - C7 returns 134 results over Oxigraph instead of the 112 of the LargeRDFBench results:
   the datasets state some coordinates both as `xsd:float` and as `xsd:double`, which `DISTINCT` keeps apart.
   Without their datatypes, both have 92 distinct results.
-  [`report.js`](../../experiments/largerdfbench/report.js) therefore expects 134 results.
   Over QLever, all engines return 92 results, as QLever merges literals with the same value and different datatypes (see [QLever](../../experiments/largerdfbench/README.md#qlever-sources)).
+  [`report.js`](../../experiments/largerdfbench/report.js) therefore expects 134 results over Oxigraph and 92 over QLever.
 - FedX is slow over QLever, as QLever evaluates the `VALUES` clauses with `UNDEF` of the bound joins of FedX by reading all triples of the predicate of the pattern (see [QLever](../../experiments/largerdfbench/README.md#qlever-sources)).
   For S9, one such request to GeoNames took 117 seconds, while Comunica answered S9 over QLever in 0.24 seconds.
 - Comunica with COUNT queries spends about 3 seconds on C7, C8, S6 and S7 over Oxigraph, as its COUNT queries to GeoNames and DBPedia-Subset take longer than its `countTimeout` of 3 seconds.

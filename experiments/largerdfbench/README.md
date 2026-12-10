@@ -226,7 +226,7 @@ Like Comunica, it disables Nagle's algorithm, as the rest of the response would 
   and not across types of sources, as QLever changes some literals (see [QLever sources](#qlever-sources)).
 * The LargeRDFBench results have 112 results for C7, while it has 134 results over these datasets:
   they state some coordinates both as `xsd:float` and as `xsd:double`, which `DISTINCT` keeps apart, and the 112 results of LargeRDFBench have 92 distinct results without their datatypes, as do the 134.
-  `report.js` therefore expects 134 results for C7, as long as the LargeRDFBench results have 112.
+  `report.js` therefore expects 134 results for C7 over Oxigraph, and 92 over QLever, which merges these literals.
 * The size of the data (the sample or the full data, from `generated/manifest.json`), and the images and settings of the experiment.
 
 To update the website, copy this file to `public/performance-federated/results.json` in the [website repository](https://github.com/comunica/website),
@@ -275,7 +275,6 @@ The combinations without delay come first, by type of sources, followed by those
 
 * Pin the Comunica image in [`Dockerfile-comunica`](../../input_common/dockerfiles/Dockerfile-comunica) to the release that includes the federation improvements of `next/minor`.
   It is now the `next` image of `next/minor` at commit `1b53098072`, which includes them, but is not a release.
-* Drop the correction of C7 in `report.js` once the LargeRDFBench results have 134 results for C7.
 * Comunica over the HDT files as another type of sources (`comunica-hdt`), once the HDT optimizations of Comunica are merged, as the performance of federation also depends on the sources.
 
 ## Usage if jbr is installed globally
