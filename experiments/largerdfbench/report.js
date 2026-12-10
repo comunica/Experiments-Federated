@@ -162,11 +162,14 @@ const manifest = fs.existsSync('generated/manifest.json') ?
   JSON.parse(fs.readFileSync('generated/manifest.json', 'utf8')) :
   undefined;
 const sourceOrder = Object.keys(SOURCE_LABELS);
+// The default configuration of Comunica over VoID descriptions of the sources, to which the website compares the others
+const defaultEngine = 'comunica-void';
 const results = {
   version: 1,
   generatedAt: new Date().toISOString(),
   experiment: 'LargeRDFBench',
-  reference: 'comunica',
+  reference: defaultEngine,
+  defaultEngine,
   dataset: {
     sample: manifest?.sample ?? false,
     sources: experiment.datasets.length,

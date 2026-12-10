@@ -220,7 +220,7 @@ Like Comunica, it disables Nagle's algorithm, as the rest of the response would 
 
 `npm run report` ([`report.js`](report.js)) writes the results of all combinations that were run to one JSON file, which the federated performance section of https://comunica.dev/performance/ shows:
 
-* A run per type of sources and delay (`runs`), each with the federation engines that ran over it, and the results per query: the median time, time to the first result, and number of results of the measured rounds, the mean number of HTTP requests and, with a delay, the mean bytes sent and received, and the expected number of results from the LargeRDFBench results.
+* A run per type of sources and delay (`runs`), in the order of `SOURCE_LABELS` in [`labels.js`](labels.js), of which the website shows the first by default, each with the federation engines that ran over it, and the results per query: the median time, time to the first result, and number of results of the measured rounds, the mean number of HTTP requests and, with a delay, the mean bytes sent and received, and the expected number of results from the LargeRDFBench results.
 * Results with the expected number of results, but with other values than most combinations over the same type of sources, such as other datatypes of literals, are marked with `valuesDiffer`.
   This is not checked for the queries with a LIMIT, as these can return other correct results in each execution,
   and not across types of sources, as QLever changes some literals (see [QLever sources](#qlever-sources)).
@@ -228,6 +228,8 @@ Like Comunica, it disables Nagle's algorithm, as the rest of the response would 
   they state some coordinates both as `xsd:float` and as `xsd:double`, which `DISTINCT` keeps apart, and the 112 results of LargeRDFBench have 92 distinct results without their datatypes, as do the 134.
   `report.js` therefore expects 134 results for C7 over Oxigraph, and 92 over QLever, which merges these literals.
 * The size of the data (the sample or the full data, from `generated/manifest.json`), and the images and settings of the experiment.
+* The default configuration of Comunica (`defaultEngine`), `comunica-void`, which the website marks as such and compares the other engines to (`reference`).
+  `comunica` runs the same configuration without VoID descriptions of the sources.
 
 To update the website, copy this file to `public/performance-federated/results.json` in the [website repository](https://github.com/comunica/website),
 and keep it with the plots in a directory per run in [`results/`](../../results), such as `results/2026-12/`, as in [experiments-centralized](https://github.com/comunica/experiments-centralized/tree/master/results):

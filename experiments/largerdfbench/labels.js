@@ -6,7 +6,8 @@ const LABELS = {
   'comunica-ask-void': 'Comunica (ASK + VoID)',
   fedx: 'FedX',
 };
-const SOURCE_LABELS = { oxigraph: 'Oxigraph', qlever: 'QLever' };
+// In the order of the website, which shows the first type of sources by default.
+const SOURCE_LABELS = { qlever: 'QLever', oxigraph: 'Oxigraph' };
 
 // The engine, type of sources and delay in ms of a combination, from its name, such as comunica-ask-oxigraph-20ms.
 function parseName(name) {
