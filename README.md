@@ -14,3 +14,7 @@ The experiments measure the execution time of each query, the number of HTTP req
 Each source and the federation engine run in their own Docker container, limited to one CPU core.
 Each query is evaluated without the caches of earlier queries, so that every query includes its source selection.
 See the README of each experiment for its details.
+
+## Results
+
+The results of each run are in [`results/`](results), in a directory per month, such as [`results/2026-12/`](results/2026-12), and are shown on https://comunica.dev/performance/.
