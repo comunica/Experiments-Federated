@@ -3,14 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const LABELS = {
-  comunica: 'Comunica (COUNT)',
-  'comunica-ask': 'Comunica (ASK)',
-  'comunica-void': 'Comunica (COUNT + VoID)',
-  'comunica-ask-void': 'Comunica (ASK + VoID)',
-  fedx: 'FedX',
-};
-const SOURCE_LABELS = { oxigraph: 'Oxigraph', qlever: 'QLever' };
+const { LABELS, SOURCE_LABELS, parseName } = require('./labels.js');
 
 const outputFile = process.argv[2] ?? 'output/results.json';
 const { combinations } = JSON.parse(fs.readFileSync('jbr-combinations.json', 'utf8'));
@@ -62,6 +55,11 @@ function median(values) {
 
 const round = value => value === null ? null : Math.round(value * 10) / 10;
 
+// The numbers of results over each type of sources of the queries whose LargeRDFBench results (112 for C7) were
+// obtained over other copies of the data. C7 returns coordinates that the datasets state both as xsd:float and as
+// xsd:double, which DISTINCT keeps apart, unless the sources merge literals with the same value, as QLever does.
+const CORRECTIONS = { C7: { oxigraph: 134, qlever: 92 } };
+
 // The expected number of results of each query, from the results that jbr downloaded,
 // and the queries whose results can differ between correct executions, as they have a LIMIT (C9 orders on values with ties)
 const expected = {};
@@ -78,7 +76,7 @@ for (const query of experiment.queries) {
 }
 
 // The results of a query in a combination, with the median over its executions.
-function toTemplate(row) {
+function toTemplate(row, sources) {
   const times = row.times.split(' ').filter(Boolean).map(Number);
   const succeeded = times.filter(Number.isFinite);
   const firsts = JSON.parse(row.timestampsAll || '[]').filter(stamps => stamps.length > 0).map(stamps => stamps[0]);
@@ -95,7 +93,7 @@ function toTemplate(row) {
     bytesSent: mean('bytesSent'),
     bytesReceived: mean('bytesReceived'),
     results: succeeded.length > 0 ? Number(row.resultsMin) : null,
-    expected: expected[row.name] ?? null,
+    expected: CORRECTIONS[row.name]?.[sources] ?? expected[row.name] ?? null,
   };
   const voidBytes = (mean('voidBytesSent') ?? 0) + (mean('voidBytesReceived') ?? 0);
   if (voidBytes > 0) {
@@ -117,27 +115,29 @@ for (const [ index, { name }] of combinations.entries()) {
   if (!fs.existsSync(file)) {
     continue;
   }
-  const [ , engine, sources, delay ] = /^(.+)-([^-]+)-(\d+)ms$/u.exec(name) ?? /^(.+)-([^-]+)$/u.exec(name);
-  const key = `${sources}|${delay ?? 0}`;
+  const { engine, sources, delay } = parseName(name);
+  const key = `${sources}|${delay}`;
   if (!runs.has(key)) {
-    runs.set(key, { sources, sourcesLabel: SOURCE_LABELS[sources] ?? sources, delay: Number(delay ?? 0), engines: []});
+    runs.set(key, { sources, sourcesLabel: SOURCE_LABELS[sources] ?? sources, delay, engines: []});
   }
   const templates = {};
   for (const row of parseCsv(fs.readFileSync(file, 'utf8'))) {
-    templates[row.name] = toTemplate(row);
+    templates[row.name] = toTemplate(row, sources);
   }
   runs.get(key).engines.push({ name: engine, label: LABELS[engine] ?? engine, combination: index, templates });
 }
 
-// Results with the expected number of results, but with another hash than most engines, differ in their values,
-// such as the datatypes of literals.
+// Results with the expected number of results, but with another hash than most engines over the same type of sources,
+// differ in their values, such as the datatypes of literals.
+// Not across types of sources, as these can return other values themselves, such as QLever for numeric literals.
 const hashes = {};
 for (const run of runs.values()) {
   for (const engine of run.engines) {
     for (const [ query, template ] of Object.entries(engine.templates)) {
       if (template.hash && template.results === template.expected) {
-        hashes[query] ??= {};
-        hashes[query][template.hash] = (hashes[query][template.hash] ?? 0) + 1;
+        const key = `${run.sources}|${query}`;
+        hashes[key] ??= {};
+        hashes[key][template.hash] = (hashes[key][template.hash] ?? 0) + 1;
       }
     }
   }
@@ -145,7 +145,7 @@ for (const run of runs.values()) {
 for (const run of runs.values()) {
   for (const engine of run.engines) {
     for (const [ query, template ] of Object.entries(engine.templates)) {
-      const counts = Object.entries(hashes[query] ?? {}).sort((a, b) => b[1] - a[1]);
+      const counts = Object.entries(hashes[`${run.sources}|${query}`] ?? {}).sort((a, b) => b[1] - a[1]);
       if (template.hash && template.results === template.expected && counts.length > 1 && template.hash !== counts[0][0]) {
         template.valuesDiffer = true;
       }
@@ -162,11 +162,14 @@ const manifest = fs.existsSync('generated/manifest.json') ?
   JSON.parse(fs.readFileSync('generated/manifest.json', 'utf8')) :
   undefined;
 const sourceOrder = Object.keys(SOURCE_LABELS);
+// The default configuration of Comunica over VoID descriptions of the sources, to which the website compares the others
+const defaultEngine = 'comunica-void';
 const results = {
   version: 1,
   generatedAt: new Date().toISOString(),
   experiment: 'LargeRDFBench',
-  reference: 'comunica',
+  reference: defaultEngine,
+  defaultEngine,
   dataset: {
     sample: manifest?.sample ?? false,
     sources: experiment.datasets.length,
@@ -195,6 +198,10 @@ const results = {
   runs: [ ...runs.values() ].sort((a, b) =>
     (sourceOrder.indexOf(a.sources) - sourceOrder.indexOf(b.sources)) || a.delay - b.delay),
 };
+// The default configuration comes first, followed by the others in the order of the combinations.
+for (const run of results.runs) {
+  run.engines.sort((a, b) => Number(b.name === defaultEngine) - Number(a.name === defaultEngine) || a.combination - b.combination);
+}
 
 fs.mkdirSync(path.dirname(outputFile), { recursive: true });
 fs.writeFileSync(outputFile, `${JSON.stringify(results, null, 2)}\n`);

@@ -188,16 +188,16 @@ $ npm run jbr -- run
 
 A single combination can be run with `npm run jbr -- run -c <index>`, and a subset of the queries with `-f <regex>`.
 
-Plot the execution times and HTTP requests per query, for the combinations that were run:
+Plot the execution times and HTTP requests per query, for the combinations that were run, to `output/plots/` or another directory:
 
 ```bash
-$ npm run plot
+$ npm run plot -- [output directory]
 ```
 
-Export the results of the combinations that were run to `output/results.json`, as shown on [comunica.dev](https://comunica.dev/performance/) (see [Results on comunica.dev](#results-on-comunicadev)):
+Export the results of the combinations that were run to `output/results.json` or another file, as shown on [comunica.dev](https://comunica.dev/performance/) (see [Results on comunica.dev](#results-on-comunicadev)):
 
 ```bash
-$ npm run report
+$ npm run report -- [output file]
 ```
 
 To check the setup quickly, the experiment can also run over the sample of 4.1 million triples of the CI of Comunica,
@@ -223,9 +223,11 @@ In its default configuration, Comunica stops sending COUNT queries to a source f
 Comunica logs this in `logs/cli-federator-stderr.txt` as `Not sending COUNT queries over patterns to <source>`.
 This happened once for all sources during the warmup round over the CI sample, on a machine with 4 cores, so check that log before comparing the results of `combination_0`.
 
-`npm run plot` ([`plot.js`](plot.js)) writes `plot_time_<group>` and `plot_requests_<group>` (CSV, TeX and SVG) with the mean execution time and number of HTTP requests of each query per combination, on a logarithmic axis,
-with a group for the combinations without delay (`no-delay`) and one for each delay (such as `50ms`).
+`npm run plot` ([`plot.js`](plot.js)) writes `plot_time` and `plot_requests` (CSV, TeX and SVG) with the mean execution time and number of HTTP requests of each query per federation engine, on a logarithmic axis,
+in a directory per type of sources and delay (such as `oxigraph` and `oxigraph-50ms`).
 `plot_time` marks the mean time to the first result with a star.
+Queries that failed in any measured round of an engine have no bar for that engine, except for the queries with a LIMIT whose results differed between rounds, as they can.
+The SVG files need `tex2svg`, which converts a TeX file to an SVG file, for example with `pdflatex` and `pdf2svg`.
 The FedX endpoint sends its first result as soon as FedX produced it, as Comunica does, so that the times to the first result are comparable.
 Like Comunica, it disables Nagle's algorithm, as the rest of the response would otherwise wait for the acknowledgement of the first result (about 40 ms on Linux).
 
@@ -233,13 +235,24 @@ Like Comunica, it disables Nagle's algorithm, as the rest of the response would 
 
 `npm run report` ([`report.js`](report.js)) writes the results of all combinations that were run to one JSON file, which the federated performance section of https://comunica.dev/performance/ shows:
 
-* A run per type of sources and delay (`runs`), each with the federation engines that ran over it, and the results per query: the median time, time to the first result, and number of results of the measured rounds, the mean number of HTTP requests and, with a delay, the mean bytes sent and received, and the expected number of results from the LargeRDFBench results.
-* Results with the expected number of results, but with other values than most combinations, such as other datatypes of literals over QLever, are marked with `valuesDiffer`.
-  This is not checked for the queries with a LIMIT, as these can return other correct results in each execution.
+* A run per type of sources and delay (`runs`), in the order of `SOURCE_LABELS` in [`labels.js`](labels.js), of which the website shows the first by default, each with the federation engines that ran over it, and the results per query: the median time, time to the first result, and number of results of the measured rounds, the mean number of HTTP requests and, with a delay, the mean bytes sent and received, and the expected number of results from the LargeRDFBench results.
+* Results with the expected number of results, but with other values than most combinations over the same type of sources, such as other datatypes of literals, are marked with `valuesDiffer`.
+  This is not checked for the queries with a LIMIT, as these can return other correct results in each execution,
+  and not across types of sources, as QLever changes some literals (see [QLever sources](#qlever-sources)).
+* The LargeRDFBench results have 112 results for C7, while it has 134 results over these datasets:
+  they state some coordinates both as `xsd:float` and as `xsd:double`, which `DISTINCT` keeps apart, and the 112 results of LargeRDFBench have 92 distinct results without their datatypes, as do the 134.
+  `report.js` therefore expects 134 results for C7 over Oxigraph, and 92 over QLever, which merges these literals.
 * The size of the data (the sample or the full data, from `generated/manifest.json`), and the images and settings of the experiment.
+* The default configuration of Comunica (`defaultEngine`), `comunica-void`, which comes first in the engines of each run, and to which the website compares the other engines (`reference`).
+  `comunica` runs the same configuration without VoID descriptions of the sources.
 
 To update the website, copy this file to `public/performance-federated/results.json` in the [website repository](https://github.com/comunica/website),
-and keep it with the plots in a directory per run, such as `results/2027-01/`, in the root of this repository, as in [experiments-centralized](https://github.com/comunica/experiments-centralized/tree/master/results).
+and keep it with the plots in a directory per run in [`results/`](../../results), such as `results/2026-12/`, as in [experiments-centralized](https://github.com/comunica/experiments-centralized/tree/master/results):
+
+```bash
+$ npm run plot -- ../../results/2026-12
+$ npm run report -- ../../results/2026-12/results.json
+```
 
 ## HTTP requests
 
