@@ -47,6 +47,7 @@ function addCombination(name, federator, sourceType, delay) {
     '@type': 'HookCli',
     entrypoint: [ 'bash', 'input/start-source.sh', sourceType, dataset, String(datasetPort(index)), output ],
     logName: dataset,
+    prepareEntrypoint: [ 'bash', 'input/prepare-hook.sh', 'source', sourceType, dataset ],
   }));
   const sourceUrlsExternal = datasets.map((_, index) => endpointExternal(datasetPort(index)));
   let federatorEndpoints = datasets.map((_, index) => endpoint(datasetPort(index)));
@@ -66,6 +67,7 @@ function addCombination(name, federator, sourceType, delay) {
         `${voidDelayPort}:${voidPort}`,
       ],
       logName: 'delay',
+      prepareEntrypoint: [ 'bash', 'input/prepare-hook.sh', 'delay' ],
     });
     // Available once the delay of the proxies is set
     sourceUrlsExternal.push(endpointExternal(delayPort(0)));
@@ -81,6 +83,7 @@ function addCombination(name, federator, sourceType, delay) {
         `${voidCountPort}:${voidDelayPort}:void`,
       ],
       logName: 'count',
+      prepareEntrypoint: [ 'bash', 'input/prepare-hook.sh', 'count' ],
     });
     countersUrl = `http://localhost:${countersPort}/`;
     sourceUrlsExternal.push(countersUrl);
@@ -92,6 +95,7 @@ function addCombination(name, federator, sourceType, delay) {
     '@type': 'HookCli',
     entrypoint: [ 'bash', 'input/start-federator.sh', federator, '3001', output, voidBase, ...federatorEndpoints ],
     logName: 'federator',
+    prepareEntrypoint: [ 'bash', 'input/prepare-hook.sh', 'federator', federator ],
   };
   combinations.push({
     name,

@@ -162,23 +162,15 @@ Install the dependencies:
 $ npm install
 ```
 
-Download the datasets, queries and expected results:
+Download the datasets, queries and expected results, build the images of the federation engines and QLever, pull the other images, and load the datasets into the sources:
 
 ```bash
 $ npm run jbr -- prepare
 ```
 
-Build the images of the federation engines and QLever, and pull the other images:
-
-```bash
-$ npm run build-images
-```
-
-Load the datasets into the sources (otherwise, each source is loaded when it first starts during `jbr run`, which is then included in the load time of the first combination):
-
-```bash
-$ npm run prepare-sources
-```
+Loading the full data takes most of this time, as it is converted from HDT; add `-v` to see its progress.
+Each step is skipped if it was already done, so this can be run again after an update of this repository, which then only rebuilds the images whose files changed.
+`npm run build-images` builds and pulls all images on its own.
 
 Run the experiment:
 
@@ -269,8 +261,8 @@ including HTTP headers, source selection and the VoID descriptions.
 
 ## Adding source types or federation engines
 
-1. Add the source type to `sourceTypes` in [`combinations.js`](combinations.js), and how to load and start it in [`load-source.sh`](../../input_common/load-source.sh) and [`start-source.sh`](../../input_common/start-source.sh).
-   Or add the federation engine to `federators`, and how to start it in [`start-federator.sh`](../../input_common/start-federator.sh).
+1. Add the source type to `sourceTypes` in [`combinations.js`](combinations.js), how to get its image in [`prepare-hook.sh`](../../input_common/prepare-hook.sh), and how to load and start it in [`load-source.sh`](../../input_common/load-source.sh) and [`start-source.sh`](../../input_common/start-source.sh).
+   Or add the federation engine to `federators`, how to get its image in [`prepare-hook.sh`](../../input_common/prepare-hook.sh), and how to start it in [`start-federator.sh`](../../input_common/start-federator.sh).
 2. Run `npm run generate-combinations`.
 
 The combinations without delay come first, by type of sources, followed by those with a delay, by type of sources in `delaySourceTypes`.
