@@ -228,7 +228,7 @@ Like Comunica, it disables Nagle's algorithm, as the rest of the response would 
   they state some coordinates both as `xsd:float` and as `xsd:double`, which `DISTINCT` keeps apart, and the 112 results of LargeRDFBench have 92 distinct results without their datatypes, as do the 134.
   `report.js` therefore expects 134 results for C7 over Oxigraph, and 92 over QLever, which merges these literals.
 * The size of the data (the sample or the full data, from `generated/manifest.json`), and the images and settings of the experiment.
-* The default configuration of Comunica (`defaultEngine`), `comunica-void`, which the website marks as such and compares the other engines to (`reference`).
+* The default configuration of Comunica (`defaultEngine`), `comunica-void`, which comes first in the engines of each run, and to which the website compares the other engines (`reference`).
   `comunica` runs the same configuration without VoID descriptions of the sources.
 
 To update the website, copy this file to `public/performance-federated/results.json` in the [website repository](https://github.com/comunica/website),

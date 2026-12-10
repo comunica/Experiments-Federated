@@ -198,6 +198,10 @@ const results = {
   runs: [ ...runs.values() ].sort((a, b) =>
     (sourceOrder.indexOf(a.sources) - sourceOrder.indexOf(b.sources)) || a.delay - b.delay),
 };
+// The default configuration comes first, followed by the others in the order of the combinations.
+for (const run of results.runs) {
+  run.engines.sort((a, b) => Number(b.name === defaultEngine) - Number(a.name === defaultEngine) || a.combination - b.combination);
+}
 
 fs.mkdirSync(path.dirname(outputFile), { recursive: true });
 fs.writeFileSync(outputFile, `${JSON.stringify(results, null, 2)}\n`);

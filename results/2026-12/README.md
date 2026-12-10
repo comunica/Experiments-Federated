@@ -35,13 +35,13 @@ The plots were made with `npm run plot -- ../../results/2026-12` and `results.js
 
 The geometric mean of the median execution times over the queries that all engines answered, and their sum between brackets:
 
-| Sources | Queries | Comunica (COUNT) | Comunica (ASK) | Comunica (COUNT + VoID), default | Comunica (ASK + VoID) | FedX |
+| Sources | Queries | Comunica (COUNT + VoID), default | Comunica (COUNT) | Comunica (ASK) | Comunica (ASK + VoID) | FedX |
 |---|---|---|---|---|---|---|
-| QLever | 18 | 606 ms (22 s) | 598 ms (22 s) | 552 ms (20 s) | 579 ms (20 s) | 4.3 s (898 s) |
-| Oxigraph | 22 | 765 ms (52 s) | 361 ms (36 s) | 479 ms (28 s) | 447 ms (27 s) | 780 ms (180 s) |
-| Oxigraph, 20 ms | 22 | 1.1 s (54 s) | 571 ms (38 s) | 649 ms (32 s) | 613 ms (30 s) | 990 ms (448 s) |
-| Oxigraph, 50 ms | 20 | 1.2 s (48 s) | 732 ms (35 s) | 750 ms (28 s) | 750 ms (29 s) | 1.3 s (170 s) |
-| Oxigraph, 100 ms | 19 | 1.6 s (52 s) | 1.1 s (40 s) | 1.1 s (33 s) | 1.1 s (32 s) | 2.5 s (329 s) |
+| QLever | 18 | 552 ms (20 s) | 606 ms (22 s) | 598 ms (22 s) | 579 ms (20 s) | 4.3 s (898 s) |
+| Oxigraph | 22 | 479 ms (28 s) | 765 ms (52 s) | 361 ms (36 s) | 447 ms (27 s) | 780 ms (180 s) |
+| Oxigraph, 20 ms | 22 | 649 ms (32 s) | 1.1 s (54 s) | 571 ms (38 s) | 613 ms (30 s) | 990 ms (448 s) |
+| Oxigraph, 50 ms | 20 | 750 ms (28 s) | 1.2 s (48 s) | 732 ms (35 s) | 750 ms (29 s) | 1.3 s (170 s) |
+| Oxigraph, 100 ms | 19 | 1.1 s (33 s) | 1.6 s (52 s) | 1.1 s (40 s) | 1.1 s (32 s) | 2.5 s (329 s) |
 
 Comunica answered all queries in all configurations.
 Over each type of sources, the engines that answered a query without a LIMIT returned the same results for it, and the 4 queries with a LIMIT (C1, C4, C5 and C9) returned as many results as their LIMIT.
