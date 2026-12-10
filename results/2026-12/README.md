@@ -6,6 +6,9 @@ the full FedBench part of LargeRDFBench, with 9 datasets of 164.6 million triple
 | Directory | Sources | Round-trip delay |
 |---|---|---|
 | `qlever` | QLever 0.7.0 | - |
+| `qlever-20ms` | QLever 0.7.0 | 20 ms |
+| `qlever-50ms` | QLever 0.7.0 | 50 ms |
+| `qlever-100ms` | QLever 0.7.0 | 100 ms |
 | `oxigraph` | Oxigraph 0.5.13 | - |
 | `oxigraph-20ms` | Oxigraph 0.5.13 | 20 ms |
 | `oxigraph-50ms` | Oxigraph 0.5.13 | 50 ms |
@@ -38,6 +41,9 @@ The geometric mean of the median execution times over the queries that all engin
 | Sources | Queries | Comunica (COUNT + VoID), default | Comunica (COUNT) | Comunica (ASK) | Comunica (ASK + VoID) | FedX |
 |---|---|---|---|---|---|---|
 | QLever | 18 | 552 ms (20 s) | 606 ms (22 s) | 598 ms (22 s) | 579 ms (20 s) | 4.3 s (898 s) |
+| QLever, 20 ms | 17 | 730 ms (21 s) | 725 ms (24 s) | 739 ms (23 s) | 742 ms (21 s) | 3.6 s (583 s) |
+| QLever, 50 ms | 18 | 831 ms (23 s) | 867 ms (25 s) | 840 ms (26 s) | 848 ms (23 s) | 5.0 s (880 s) |
+| QLever, 100 ms | 17 | 1.1 s (27 s) | 1.2 s (30 s) | 1.1 s (29 s) | 1.2 s (27 s) | 5.0 s (586 s) |
 | Oxigraph | 22 | 479 ms (28 s) | 765 ms (52 s) | 361 ms (36 s) | 447 ms (27 s) | 780 ms (180 s) |
 | Oxigraph, 20 ms | 22 | 649 ms (32 s) | 1.1 s (54 s) | 571 ms (38 s) | 613 ms (30 s) | 990 ms (448 s) |
 | Oxigraph, 50 ms | 20 | 750 ms (28 s) | 1.2 s (48 s) | 732 ms (35 s) | 750 ms (29 s) | 1.3 s (170 s) |
@@ -51,6 +57,9 @@ FedX did not answer these queries:
 | Sources | Queries | Cause |
 |---|---|---|
 | QLever | C3, C4, C5, C6, C9 | Timeouts |
+| QLever, 20 ms | C3, C4, C5, C6, C9, S13 | Timeouts |
+| QLever, 50 ms | C3, C4, C5, C6, C9 | Timeouts |
+| QLever, 100 ms | C3, C4, C5, C6, C8, C9 | Timeouts; for C8, FedX reported a `NullPointerException` when the timeout interrupted it |
 | Oxigraph | C5 | Errors of the sources while writing their responses (`Resource temporarily unavailable`) |
 | Oxigraph, 20 ms | C5 | Timeouts and errors |
 | Oxigraph, 50 ms | C4, C5, C9 | Mostly timeouts |
@@ -67,6 +76,9 @@ The FedX endpoint reports these failures as invalid SPARQL JSON results, so that
   [`report.js`](../../experiments/largerdfbench/report.js) therefore expects 134 results over Oxigraph and 92 over QLever.
 - FedX is slow over QLever, as QLever evaluates the `VALUES` clauses with `UNDEF` of the bound joins of FedX by reading all triples of the predicate of the pattern (see [QLever](../../experiments/largerdfbench/README.md#qlever-sources)).
   For S9, one such request to GeoNames took 117 seconds, while Comunica answered S9 over QLever in 0.24 seconds.
+  This is also why its times over QLever hardly change with the delay, unlike those of Comunica.
+  S13 and C8 take 265 to 293 seconds over QLever at the other delays, so that they exceeded the timeout of 300 seconds at 20 ms (S13) and 100 ms (C8),
+  which leaves them out of the queries that all engines answered there, and lowers the mean of FedX at 20 ms below the one without delay.
 - Comunica with COUNT queries spends about 3 seconds on C7, C8, S6 and S7 over Oxigraph, as its COUNT queries to GeoNames and DBPedia-Subset take longer than its `countTimeout` of 3 seconds.
   It then prunes these sources with ASK queries instead, but only for that query, as the cache is invalidated before each query.
 - Generating the VoID descriptions took 588 seconds for GeoNames over Oxigraph, and 50 seconds over QLever.
