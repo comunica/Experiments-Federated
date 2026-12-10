@@ -1,5 +1,5 @@
 // Generates jbr-combinations.json, with a combination for each federation engine over each type of sources,
-// and for each federation engine over Oxigraph with each network delay.
+// and for each federation engine over each type of sources with each network delay.
 // Run `npm run generate-combinations` after changing this file.
 const fs = require('node:fs');
 
@@ -26,7 +26,8 @@ const federators = [ 'comunica', 'comunica-ask', 'comunica-void', 'comunica-ask-
 // The round-trip delays in ms between the federation engine and the sources (input/start-delay.sh),
 // each with a uniform jitter of 10% of the delay of each direction.
 const delays = [ 20, 50, 100 ];
-const delaySourceType = 'oxigraph';
+// QLever comes after Oxigraph, as it was added later, so that the combinations of earlier runs keep their index.
+const delaySourceTypes = [ 'oxigraph', 'qlever' ];
 // The delay proxies of the sources, and of the VoID descriptions that the container of Comunica serves on port 4500
 const delayPort = index => 4301 + index;
 const voidPort = 4500;
@@ -106,9 +107,11 @@ for (const sourceType of Object.keys(sourceTypes)) {
     addCombination(`${federator}-${sourceType}`, federator, sourceType, 0);
   }
 }
-for (const delay of delays) {
-  for (const federator of federators) {
-    addCombination(`${federator}-${delaySourceType}-${delay}ms`, federator, delaySourceType, delay);
+for (const sourceType of delaySourceTypes) {
+  for (const delay of delays) {
+    for (const federator of federators) {
+      addCombination(`${federator}-${sourceType}-${delay}ms`, federator, sourceType, delay);
+    }
   }
 }
 

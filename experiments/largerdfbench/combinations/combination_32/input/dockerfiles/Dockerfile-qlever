@@ -1,0 +1,12 @@
+# QLever 0.7.0 from its package repository (https://packages.qlever.dev), with only its index builder and server.
+FROM ubuntu:26.04
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates gpg wget \
+  && wget -qO - https://packages.qlever.dev/pub.asc | gpg --dearmor > /usr/share/keyrings/qlever.gpg \
+  && echo "deb [arch=amd64 signed-by=/usr/share/keyrings/qlever.gpg] https://packages.qlever.dev/ resolute main" \
+    > /etc/apt/sources.list.d/qlever.list \
+  && apt-get update \
+  && apt-get install -y --no-install-recommends qlever-bin=0.7.0-1~resolute~26.04 \
+  && apt-get purge -y gpg wget && apt-get autoremove -y \
+  && rm -rf /var/lib/apt/lists/*
