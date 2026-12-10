@@ -18,7 +18,7 @@ The federation engines are Comunica in four configurations, with COUNT queries o
 and FedX of RDF4J 6.1.0.
 Comunica ran from the `next` image of `next/minor` at commit `1b53098072`, which is not a release.
 
-Each source and the federation engine ran in their own container, limited to one CPU core.
+Each source and the federation engine ran in their own container, limited to one CPU core, on a machine with 128 GB of memory and a 24-core CPU, as the [centralized experiments](https://github.com/comunica/Experiments-Centralized/tree/master/results/2026-11).
 Queries time out after 300 seconds, and run in 1 warmup round and 3 measured rounds.
 
 ## Files
