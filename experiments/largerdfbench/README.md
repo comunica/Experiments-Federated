@@ -35,8 +35,24 @@ which downloads the datasets (as HDT files), queries and expected results from t
 | `combination_22` | `comunica-void-oxigraph-100ms` | Comunica over VoID descriptions, with COUNT queries | Oxigraph | 100 ms |
 | `combination_23` | `comunica-ask-void-oxigraph-100ms` | Comunica over VoID descriptions, with ASK queries | Oxigraph | 100 ms |
 | `combination_24` | `fedx-oxigraph-100ms` | FedX | Oxigraph | 100 ms |
+| `combination_25` | `comunica-qlever-20ms` | Comunica with COUNT queries | QLever | 20 ms |
+| `combination_26` | `comunica-ask-qlever-20ms` | Comunica with ASK queries | QLever | 20 ms |
+| `combination_27` | `comunica-void-qlever-20ms` | Comunica over VoID descriptions, with COUNT queries | QLever | 20 ms |
+| `combination_28` | `comunica-ask-void-qlever-20ms` | Comunica over VoID descriptions, with ASK queries | QLever | 20 ms |
+| `combination_29` | `fedx-qlever-20ms` | FedX | QLever | 20 ms |
+| `combination_30` | `comunica-qlever-50ms` | Comunica with COUNT queries | QLever | 50 ms |
+| `combination_31` | `comunica-ask-qlever-50ms` | Comunica with ASK queries | QLever | 50 ms |
+| `combination_32` | `comunica-void-qlever-50ms` | Comunica over VoID descriptions, with COUNT queries | QLever | 50 ms |
+| `combination_33` | `comunica-ask-void-qlever-50ms` | Comunica over VoID descriptions, with ASK queries | QLever | 50 ms |
+| `combination_34` | `fedx-qlever-50ms` | FedX | QLever | 50 ms |
+| `combination_35` | `comunica-qlever-100ms` | Comunica with COUNT queries | QLever | 100 ms |
+| `combination_36` | `comunica-ask-qlever-100ms` | Comunica with ASK queries | QLever | 100 ms |
+| `combination_37` | `comunica-void-qlever-100ms` | Comunica over VoID descriptions, with COUNT queries | QLever | 100 ms |
+| `combination_38` | `comunica-ask-void-qlever-100ms` | Comunica over VoID descriptions, with ASK queries | QLever | 100 ms |
+| `combination_39` | `fedx-qlever-100ms` | FedX | QLever | 100 ms |
 
-The combinations are generated from [`combinations.js`](combinations.js): one for each federation engine over each type of sources, and one for each federation engine over Oxigraph with each delay.
+The combinations are generated from [`combinations.js`](combinations.js): one for each federation engine over each type of sources, and one for each federation engine over each type of sources with each delay.
+The combinations over QLever with a delay come last, as they were added after the first run, so that the earlier combinations kept their index.
 
 ## Setup
 
@@ -98,7 +114,6 @@ with a proxy on localhost for each source on ports 4301 to 4309, and one for the
 * Toxiproxy runs in its own container (`delay`), limited to one CPU core like the others.
 * The proxies only accept connections once their delay is set, after which the federation engine starts.
 * The federation engine reaches them through proxies that count the [data transferred](#data-transferred).
-* Only Oxigraph is used as sources with a delay, to keep the number of combinations down.
 
 The delay is a simplification of a real network:
 
@@ -271,7 +286,8 @@ including HTTP headers, source selection and the VoID descriptions.
    Or add the federation engine to `federators`, and how to start it in [`start-federator.sh`](../../input_common/start-federator.sh).
 2. Run `npm run generate-combinations`.
 
-The combinations without delay come first, by type of sources, followed by those with a delay, so that adding a federation engine or type of sources changes the index of later combinations.
+The combinations without delay come first, by type of sources, followed by those with a delay, by type of sources in `delaySourceTypes`.
+Adding a federation engine or type of sources therefore changes the index of later combinations, unless its combinations come last, as for QLever with a delay.
 
 ## TODO
 
