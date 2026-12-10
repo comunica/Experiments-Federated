@@ -3,14 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const LABELS = {
-  comunica: 'Comunica (COUNT)',
-  'comunica-ask': 'Comunica (ASK)',
-  'comunica-void': 'Comunica (COUNT + VoID)',
-  'comunica-ask-void': 'Comunica (ASK + VoID)',
-  fedx: 'FedX',
-};
-const SOURCE_LABELS = { oxigraph: 'Oxigraph', qlever: 'QLever' };
+const { LABELS, SOURCE_LABELS, parseName } = require('./labels.js');
 
 const outputFile = process.argv[2] ?? 'output/results.json';
 const { combinations } = JSON.parse(fs.readFileSync('jbr-combinations.json', 'utf8'));
@@ -62,6 +55,11 @@ function median(values) {
 
 const round = value => value === null ? null : Math.round(value * 10) / 10;
 
+// Published numbers of results that no correct execution over these datasets returns, as they were obtained over
+// other copies of the data. C7 returns coordinates that the datasets state both as xsd:float and as xsd:double,
+// which DISTINCT keeps apart.
+const CORRECTIONS = { C7: { published: 112, expected: 134 } };
+
 // The expected number of results of each query, from the results that jbr downloaded,
 // and the queries whose results can differ between correct executions, as they have a LIMIT (C9 orders on values with ties)
 const expected = {};
@@ -69,7 +67,8 @@ const limited = new Set();
 for (const query of experiment.queries) {
   const file = `generated/results/${query}.srj`;
   if (fs.existsSync(file)) {
-    expected[query] = JSON.parse(fs.readFileSync(file, 'utf8')).results.bindings.length;
+    const count = JSON.parse(fs.readFileSync(file, 'utf8')).results.bindings.length;
+    expected[query] = CORRECTIONS[query]?.published === count ? CORRECTIONS[query].expected : count;
   }
   const text = fs.existsSync(`generated/queries/${query}.sparql`) ? fs.readFileSync(`generated/queries/${query}.sparql`, 'utf8') : '';
   if (/\bLIMIT\b/iu.test(text)) {
@@ -117,10 +116,10 @@ for (const [ index, { name }] of combinations.entries()) {
   if (!fs.existsSync(file)) {
     continue;
   }
-  const [ , engine, sources, delay ] = /^(.+)-([^-]+)-(\d+)ms$/u.exec(name) ?? /^(.+)-([^-]+)$/u.exec(name);
-  const key = `${sources}|${delay ?? 0}`;
+  const { engine, sources, delay } = parseName(name);
+  const key = `${sources}|${delay}`;
   if (!runs.has(key)) {
-    runs.set(key, { sources, sourcesLabel: SOURCE_LABELS[sources] ?? sources, delay: Number(delay ?? 0), engines: []});
+    runs.set(key, { sources, sourcesLabel: SOURCE_LABELS[sources] ?? sources, delay, engines: []});
   }
   const templates = {};
   for (const row of parseCsv(fs.readFileSync(file, 'utf8'))) {
@@ -129,15 +128,17 @@ for (const [ index, { name }] of combinations.entries()) {
   runs.get(key).engines.push({ name: engine, label: LABELS[engine] ?? engine, combination: index, templates });
 }
 
-// Results with the expected number of results, but with another hash than most engines, differ in their values,
-// such as the datatypes of literals.
+// Results with the expected number of results, but with another hash than most engines over the same type of sources,
+// differ in their values, such as the datatypes of literals.
+// Not across types of sources, as these can return other values themselves, such as QLever for numeric literals.
 const hashes = {};
 for (const run of runs.values()) {
   for (const engine of run.engines) {
     for (const [ query, template ] of Object.entries(engine.templates)) {
       if (template.hash && template.results === template.expected) {
-        hashes[query] ??= {};
-        hashes[query][template.hash] = (hashes[query][template.hash] ?? 0) + 1;
+        const key = `${run.sources}|${query}`;
+        hashes[key] ??= {};
+        hashes[key][template.hash] = (hashes[key][template.hash] ?? 0) + 1;
       }
     }
   }
@@ -145,7 +146,7 @@ for (const run of runs.values()) {
 for (const run of runs.values()) {
   for (const engine of run.engines) {
     for (const [ query, template ] of Object.entries(engine.templates)) {
-      const counts = Object.entries(hashes[query] ?? {}).sort((a, b) => b[1] - a[1]);
+      const counts = Object.entries(hashes[`${run.sources}|${query}`] ?? {}).sort((a, b) => b[1] - a[1]);
       if (template.hash && template.results === template.expected && counts.length > 1 && template.hash !== counts[0][0]) {
         template.valuesDiffer = true;
       }
